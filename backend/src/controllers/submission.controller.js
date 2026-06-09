@@ -1,4 +1,4 @@
-const pool = require("../db");
+const db = require("../db");
 const { getAccessibleOrgIds } = require("../utils/orgHierarchy");
 const { sendSuccess, sendError } = require('../utils/response');
 
@@ -12,11 +12,11 @@ const getSubmissions = async (req, res) => {
   try {
     const orgIds = await getAccessibleOrgIds(req.user);
 
-    const result = await pool.query(
+    const result = await db.query(
       `
-      SELECT * 
-      FROM FORM_SUBMISSION
-      WHERE org_id = ANY($1)
+      SELECT *
+      FROM form_submission
+      WHERE submitted_by_org = ANY($1)
       ORDER BY created_at DESC
       `,
       [orgIds]
@@ -34,21 +34,40 @@ const getSubmissions = async (req, res) => {
  */
 const createSubmission = async (req, res) => {
   try {
-    const { template_id, data } = req.body;
+    const { template_id, period_month, period_year, status = 'SUBMITTED' } = req.body;
 
-    const orgId = req.user.orgId;
+    if (!template_id || !period_month || !period_year) {
+      return sendError(
+        res,
+        'SUBMISSION_FIELDS_REQUIRED',
+        'template_id, period_month, and period_year are required',
+        400
+      );
+    }
 
-    const result = await pool.query(
+    const result = await db.query(
       `
-      INSERT INTO FORM_SUBMISSION (
+      INSERT INTO form_submission (
         template_id,
-        org_id,
-        status
+        submitted_by_org,
+        submitted_by_user,
+        period_month,
+        period_year,
+        status,
+        submitted_at
       )
-      VALUES ($1, $2, 'SUBMITTED')
+      VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7 = 'SUBMITTED' THEN CURRENT_TIMESTAMP ELSE NULL END)
       RETURNING *
       `,
-      [template_id, orgId]
+      [
+        template_id,
+        req.user.orgId,
+        req.user.userId,
+        period_month,
+        period_year,
+        status,
+        status,
+      ]
     );
 
     return sendSuccess(res, result.rows[0]);

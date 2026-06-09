@@ -2,13 +2,14 @@ const express = require("express");
 const router = express.Router();
 
 const auth = require("../middleware/auth");
-const rbac = require("../middleware/rbac");
+const requireRole = require("../middleware/rbac");
+const { ROLES } = require("../config/constants");
 const {
   getSubmissions,
   createSubmission,
 } = require("../controllers/submission.controller");
 
 router.get("/", auth, getSubmissions);
-router.post("/", auth, rbac("submission", "create"), createSubmission);
+router.post("/", auth, requireRole([ROLES.WORKSHOP_USER]), createSubmission);
 
 module.exports = router;

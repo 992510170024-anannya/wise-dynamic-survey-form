@@ -1,8 +1,10 @@
 const jwt = require('jsonwebtoken');
 const { TOKEN_EXPIRY } = require('../config/constants');
 
-const ACCESS_SECRET = process.env.ACCESS_SECRET || 'access_secret';
-const REFRESH_SECRET = process.env.REFRESH_SECRET || 'refresh_secret';
+const ACCESS_SECRET =
+  process.env.JWT_ACCESS_SECRET || process.env.ACCESS_SECRET || 'dev_access_secret_change_me';
+const REFRESH_SECRET =
+  process.env.JWT_REFRESH_SECRET || process.env.REFRESH_SECRET || 'dev_refresh_secret_change_me';
 
 const generateAccessToken = (user) => {
   return jwt.sign(user, ACCESS_SECRET, { expiresIn: TOKEN_EXPIRY.ACCESS });

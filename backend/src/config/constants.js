@@ -8,10 +8,14 @@ module.exports = {
     ACCESS: '15m',
     REFRESH: '7d',
   },
+  REFRESH_COOKIE_NAME: 'refreshToken',
   FIELD_TYPES: {
     TEXT: 'text',
     NUMBER: 'number',
+    DATE: 'date',
     SELECT: 'select',
+    RADIO: 'radio',
     MULTI_SELECT: 'multi_select',
+    TEXTAREA: 'textarea',
   },
 };

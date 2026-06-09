@@ -1,4 +1,3 @@
-const db = require('../db');
 const { getAllOrganizations, buildOrgTree, getAccessibleOrgIds } = require('../utils/orgHierarchy');
 const { sendSuccess, sendError } = require('../utils/response');
 
@@ -11,7 +10,7 @@ const getOrgs = async (req, res) => {
 
     const filtered = orgs.filter((o) => accessibleIds.includes(o.org_id));
 
-    const tree = buildOrgTree(filtered, null);
+    const tree = buildOrgTree(filtered);
 
     return sendSuccess(res, { tree, list: filtered });
   } catch (err) {

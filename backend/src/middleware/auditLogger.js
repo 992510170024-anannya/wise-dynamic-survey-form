@@ -1,29 +1,70 @@
 const db = require('../db');
 
-// Logs write actions to audit_log table. Non-blocking: logs after response finishes.
+const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
+const SENSITIVE_KEYS = ['password', 'password_hash', 'refreshToken', 'accessToken'];
+
+const redact = (value) => {
+  if (Array.isArray(value)) return value.map(redact);
+  if (!value || typeof value !== 'object') return value;
+
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => {
+      if (SENSITIVE_KEYS.some((sensitive) => sensitive.toLowerCase() === key.toLowerCase())) {
+        return [key, '[REDACTED]'];
+      }
+      return [key, redact(entry)];
+    })
+  );
+};
+
+const getEntityType = (req) => {
+  const path = req.originalUrl || req.path || '';
+  return path.split('?')[0].split('/').filter(Boolean)[0] || 'unknown';
+};
+
+const getEntityId = (req) => {
+  return (
+    (req.params && (req.params.id || req.params.templateId || req.params.submissionId)) ||
+    (req.body && (req.body.id || req.body.template_id || req.body.submission_id)) ||
+    null
+  );
+};
+
 const auditLogger = (req, res, next) => {
   const method = req.method.toUpperCase();
-  if (!['POST', 'PUT', 'DELETE'].includes(method)) return next();
+  if (!WRITE_METHODS.includes(method)) return next();
 
-  // capture needed info
-  const userId = req.user ? req.user.userId : null;
-  const action = method;
-  const entity = req.path.split('/')[1] || null;
-  const entityId = req.body && req.body.id ? req.body.id : null;
-  const meta = JSON.stringify({ body: req.body, query: req.query });
-
-  // After response finished, insert audit record without blocking
   res.on('finish', () => {
-    // run asynchronously
     setImmediate(async () => {
       try {
-        if (!db || !db.query) return;
+        if (!req.user || res.statusCode >= 400) return;
+
         await db.query(
-          `INSERT INTO audit_log (user_id, action, entity, entity_id, meta, created_at) VALUES ($1,$2,$3,$4,$5,now())`,
-          [userId, action, entity, entityId, meta]
+          `
+          INSERT INTO audit_log (
+            user_id,
+            action_type,
+            entity_type,
+            entity_id,
+            new_value,
+            ip_address
+          )
+          VALUES ($1, $2, $3, $4, $5::jsonb, $6)
+          `,
+          [
+            req.user.userId,
+            method,
+            getEntityType(req),
+            getEntityId(req),
+            JSON.stringify({
+              body: redact(req.body || {}),
+              query: redact(req.query || {}),
+              statusCode: res.statusCode,
+            }),
+            req.ip,
+          ]
         );
       } catch (err) {
-        // log and continue; auditing must not break main flow
         console.error('auditLogger error', err && err.message ? err.message : err);
       }
     });

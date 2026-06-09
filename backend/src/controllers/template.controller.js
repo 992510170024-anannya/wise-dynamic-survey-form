@@ -1,6 +1,7 @@
-const pool = require("../db");
+const db = require("../db");
 const { getAccessibleOrgIds } = require("../utils/orgHierarchy");
 const { sendSuccess, sendError } = require('../utils/response');
+const { ROLES } = require('../config/constants');
 
 /**
  * GET ALL TEMPLATES (DOMAIN-WISE)
@@ -11,16 +12,29 @@ const { sendSuccess, sendError } = require('../utils/response');
 const getTemplates = async (req, res) => {
   try {
     const orgIds = await getAccessibleOrgIds(req.user);
+    const isWorkshop = req.user.roleName === ROLES.WORKSHOP_USER;
 
-    const result = await pool.query(
-      `
-      SELECT * 
-      FROM DYNAMIC_TEMPLATE
-      WHERE created_by_org = ANY($1)
-      ORDER BY created_at DESC
-      `,
-      [orgIds]
-    );
+    const result = isWorkshop
+      ? await db.query(
+          `
+          SELECT DISTINCT dt.*
+          FROM dynamic_template dt
+          JOIN template_target tt ON tt.template_id = dt.template_id
+          WHERE tt.target_org_id = $1
+            AND tt.is_active = TRUE
+          ORDER BY dt.created_at DESC
+          `,
+          [req.user.orgId]
+        )
+      : await db.query(
+          `
+          SELECT *
+          FROM dynamic_template
+          WHERE created_by_org = ANY($1)
+          ORDER BY created_at DESC
+          `,
+          [orgIds]
+        );
 
     return sendSuccess(res, result.rows);
   } catch (err) {
@@ -36,21 +50,24 @@ const createTemplate = async (req, res) => {
   try {
     const { template_name, description } = req.body;
 
-    const userOrgId = req.user.orgId;
+    if (!template_name) {
+      return sendError(res, 'TEMPLATE_NAME_REQUIRED', 'Template name is required', 400);
+    }
 
-    const result = await pool.query(
+    const result = await db.query(
       `
-      INSERT INTO DYNAMIC_TEMPLATE (
+      INSERT INTO dynamic_template (
         created_by_org,
+        created_by_user,
         template_name,
         description,
         status,
         version
       )
-      VALUES ($1, $2, $3, 'DRAFT', 1)
+      VALUES ($1, $2, $3, $4, 'DRAFT', 1)
       RETURNING *
       `,
-      [userOrgId, template_name, description]
+      [req.user.orgId, req.user.userId, template_name, description || null]
     );
 
     return sendSuccess(res, result.rows[0]);

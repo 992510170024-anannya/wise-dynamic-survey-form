@@ -15,13 +15,16 @@ const auth = (req, res, next) => {
     req.user = {
       userId: decoded.userId || decoded.user_id,
       username: decoded.username,
+      fullName: decoded.fullName || decoded.full_name,
       roleName: decoded.roleName || decoded.role_name,
       roleId: decoded.roleId || decoded.role_id,
       roleLevel: decoded.roleLevel || decoded.role_level,
       orgId: decoded.orgId || decoded.org_id,
+      orgCode: decoded.orgCode || decoded.org_code,
+      orgType: decoded.orgType || decoded.org_type,
     };
     next();
-  } catch (err) {
+  } catch {
     return sendError(res, 'INVALID_TOKEN', 'Invalid or expired token', 401);
   }
 };
