@@ -1,25 +1,19 @@
-const jwt = require("jsonwebtoken");
+const jwt = require('jsonwebtoken');
+const { TOKEN_EXPIRY } = require('../config/constants');
 
-const ACCESS_SECRET = process.env.ACCESS_SECRET || "access_secret";
-const REFRESH_SECRET = process.env.REFRESH_SECRET || "refresh_secret";
+const ACCESS_SECRET = process.env.ACCESS_SECRET || 'access_secret';
+const REFRESH_SECRET = process.env.REFRESH_SECRET || 'refresh_secret';
 
-// Access token (15 min)
 const generateAccessToken = (user) => {
-  return jwt.sign(user, ACCESS_SECRET, { expiresIn: "15m" });
+  return jwt.sign(user, ACCESS_SECRET, { expiresIn: TOKEN_EXPIRY.ACCESS });
 };
 
-// Refresh token (7 days)
 const generateRefreshToken = (user) => {
-  return jwt.sign(user, REFRESH_SECRET, { expiresIn: "7d" });
+  return jwt.sign(user, REFRESH_SECRET, { expiresIn: TOKEN_EXPIRY.REFRESH });
 };
 
-const verifyAccessToken = (token) => {
-  return jwt.verify(token, ACCESS_SECRET);
-};
-
-const verifyRefreshToken = (token) => {
-  return jwt.verify(token, REFRESH_SECRET);
-};
+const verifyAccessToken = (token) => jwt.verify(token, ACCESS_SECRET);
+const verifyRefreshToken = (token) => jwt.verify(token, REFRESH_SECRET);
 
 module.exports = {
   generateAccessToken,

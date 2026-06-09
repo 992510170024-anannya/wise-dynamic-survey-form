@@ -1,19 +1,28 @@
-const { verifyAccessToken } = require("../utils/jwt");
+const { verifyAccessToken } = require('../utils/jwt');
+const { sendError } = require('../utils/response');
 
 const auth = (req, res, next) => {
   const header = req.headers.authorization;
+  if (!header) return sendError(res, 'NO_TOKEN', 'No token provided', 401);
 
-  if (!header)
-    return res.status(401).json({ message: "No token provided" });
+  const parts = header.split(' ');
+  if (parts.length !== 2 || parts[0] !== 'Bearer')
+    return sendError(res, 'INVALID_TOKEN_FORMAT', 'Invalid authorization format', 401);
 
-  const token = header.split(" ")[1];
-
+  const token = parts[1];
   try {
     const decoded = verifyAccessToken(token);
-    req.user = decoded;
+    req.user = {
+      userId: decoded.userId || decoded.user_id,
+      username: decoded.username,
+      roleName: decoded.roleName || decoded.role_name,
+      roleId: decoded.roleId || decoded.role_id,
+      roleLevel: decoded.roleLevel || decoded.role_level,
+      orgId: decoded.orgId || decoded.org_id,
+    };
     next();
   } catch (err) {
-    return res.status(401).json({ message: "Invalid or expired token" });
+    return sendError(res, 'INVALID_TOKEN', 'Invalid or expired token', 401);
   }
 };
 

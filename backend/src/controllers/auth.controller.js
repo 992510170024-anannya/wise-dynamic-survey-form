@@ -1,6 +1,7 @@
 const bcrypt = require("bcrypt");
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } =
   require("../utils/jwt");
+const { sendSuccess, sendError } = require('../utils/response');
 
 // Dummy DB function (replace with real pg query later)
 const users = [
@@ -20,10 +21,10 @@ const login = async (req, res) => {
   const { username, password } = req.body;
 
   const user = users.find((u) => u.username === username);
-  if (!user) return res.status(401).json({ message: "Invalid credentials" });
+  if (!user) return sendError(res, 'INVALID_CREDENTIALS', 'Invalid credentials', 401);
 
   const valid = await bcrypt.compare(password, user.password_hash);
-  if (!valid) return res.status(401).json({ message: "Invalid credentials" });
+  if (!valid) return sendError(res, 'INVALID_CREDENTIALS', 'Invalid credentials', 401);
 
   const payload = {
     userId: user.user_id,
@@ -37,28 +38,28 @@ const login = async (req, res) => {
   const accessToken = generateAccessToken(payload);
   const refreshToken = generateRefreshToken(payload);
 
-  res.cookie("refreshToken", refreshToken, {
+  const cookieOpts = {
     httpOnly: true,
-    secure: false,
-    sameSite: "strict",
-  });
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  };
 
-  res.json({ accessToken });
+  res.cookie('refreshToken', refreshToken, cookieOpts);
+  return sendSuccess(res, { accessToken });
 };
 
 // REFRESH TOKEN
 const refresh = (req, res) => {
   const token = req.cookies.refreshToken;
 
-  if (!token)
-    return res.status(401).json({ message: "No refresh token found" });
+  if (!token) return sendError(res, 'NO_REFRESH_TOKEN', 'No refresh token found', 401);
 
   try {
     const decoded = verifyRefreshToken(token);
 
     const accessToken = generateAccessToken(decoded);
-
-    res.json({ accessToken });
+    return sendSuccess(res, { accessToken });
   } catch (err) {
     return res.status(403).json({ message: "Invalid refresh token" });
   }
@@ -66,8 +67,8 @@ const refresh = (req, res) => {
 
 // LOGOUT
 const logout = (req, res) => {
-  res.clearCookie("refreshToken");
-  res.json({ message: "Logged out successfully" });
+  res.clearCookie('refreshToken');
+  return sendSuccess(res, { message: 'Logged out successfully' });
 };
 
 module.exports = { login, refresh, logout };
