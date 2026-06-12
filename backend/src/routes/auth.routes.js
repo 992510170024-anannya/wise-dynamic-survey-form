@@ -1,14 +1,12 @@
-const express = require("express");
+import express from 'express';
+import { login, logout, me, refresh } from '../controllers/auth.controller.js';
+import { requireAuth } from '../middleware/auth.js';
+
 const router = express.Router();
 
-const {
-  login,
-  refresh,
-  logout,
-} = require("../controllers/auth.controller");
+router.post('/login', login);
+router.post('/refresh', refresh);
+router.post('/logout', requireAuth, logout);
+router.get('/me', requireAuth, me);
 
-router.post("/login", login);
-router.post("/refresh", refresh);
-router.post("/logout", logout);
-
-module.exports = router;
+export default router;

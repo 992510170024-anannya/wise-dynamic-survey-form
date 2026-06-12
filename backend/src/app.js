@@ -1,48 +1,90 @@
-const express = require("express");
-const cookieParser = require("cookie-parser");
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import express from 'express';
+import auditRoutes from './routes/audit.routes.js';
+import authRoutes from './routes/auth.routes.js';
+import dashboardRoutes from './routes/dashboard.routes.js';
+import orgRoutes from './routes/org.routes.js';
+import submissionRoutes from './routes/submission.routes.js';
+import templateRoutes from './routes/template.routes.js';
+import { requireAuth } from './middleware/auth.js';
+import { auditLogger } from './middleware/auditLogger.js';
+import logger from './utils/logger.js';
 
-const cors = require('cors');
-const auditLogger = require('./middleware/auditLogger');
-const authRoutes = require('./routes/auth.routes');
-const templateRoutes = require('./routes/templates.routes');
-const submissionRoutes = require('./routes/submissions.routes');
-const orgRoutes = require('./routes/orgs.routes');
-const userRoutes = require('./routes/users.routes');
-
-// controllers are exposed via their routers in ./routes/*
+dotenv.config();
 
 const app = express();
+const port = Number(process.env.PORT || 4000);
 
-app.use(express.json());
-app.use(cookieParser());
+function getAllowedOrigins() {
+  const configuredOrigins = (process.env.CORS_ORIGIN || process.env.FRONTEND_URL || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  return [...new Set([...configuredOrigins, 'http://localhost:5173', 'http://localhost:5174'])];
+}
+
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || true,
+    origin(origin, callback) {
+      if (!origin || getAllowedOrigins().includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error(`Origin ${origin} is not allowed by CORS.`));
+    },
     credentials: true,
   })
 );
+app.use(express.json({ limit: '5mb' }));
+app.use(cookieParser());
 app.use(auditLogger);
 
-app.use("/auth", authRoutes);
-app.use("/templates", templateRoutes);
-app.use("/submissions", submissionRoutes);
-app.use('/orgs', orgRoutes);
-app.use('/users', userRoutes);
-
-// No direct controller mounts here — use route files in ./routes/
-
-// test route
-app.get("/", (req, res) => {
-  res.json({ data: { message: "WISE Backend Running" } });
+app.get('/', (_req, res) => {
+  res.json({ data: { message: 'WISE Backend Running' } });
 });
+
+app.get('/health', (_req, res) => {
+  res.json({ ok: true });
+});
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true });
+});
+
+app.use('/auth', authRoutes);
+app.use('/orgs', requireAuth, orgRoutes);
+app.use('/templates', requireAuth, templateRoutes);
+app.use('/submissions', requireAuth, submissionRoutes);
+app.use('/dashboard', requireAuth, dashboardRoutes);
+app.use('/audit', requireAuth, auditRoutes);
+
+app.use('/api/auth', authRoutes);
+app.use('/api/orgs', requireAuth, orgRoutes);
+app.use('/api/templates', requireAuth, templateRoutes);
+app.use('/api/submissions', requireAuth, submissionRoutes);
+app.use('/api/dashboard', requireAuth, dashboardRoutes);
+app.use('/api/audit', requireAuth, auditRoutes);
+app.use('/api/audit-log', requireAuth, auditRoutes);
 
 app.use((req, res) => {
-  res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
+  res.status(404).json({ error: { code: 'NOT_FOUND', message: 'The requested endpoint was not found.' } });
 });
 
-app.use((err, _req, res, _next) => {
-  console.error(err);
-  res.status(500).json({ error: { code: 'SERVER_ERROR', message: 'Server error' } });
+app.use((error, req, res, next) => {
+  logger.error({ err: error, path: req.originalUrl }, 'Request failed');
+  res.status(error.status || 500).json({
+    error: {
+      code: error.code || 'SERVER_ERROR',
+      message: error.message || 'Internal server error.',
+    },
+  });
 });
 
-module.exports = app;
+app.listen(port, () => {
+  logger.info({ port }, 'WISE backend listening');
+});
+
+export default app;

@@ -1,35 +1,23 @@
 {
-  "name": "backend",
+  "name": "wise-form-builder-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "server.js",
+  "description": "Backend for WISE Dynamic Form Builder",
+  "main": "src/app.js",
+  "type": "module",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node ./node_modules/nodemon/bin/nodemon.js server.js",
-    "lint": "node ./node_modules/eslint/bin/eslint.js .",
-    "migrate": "node scripts/migrate.js",
-    "test": "npm run lint"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-  "devDependencies": {
-    "@eslint/js": "^9.39.4",
-    "eslint": "^9.39.4",
-    "eslint-plugin-react": "^7.37.5",
-    "globals": "^17.6.0",
-    "nodemon": "^2.0.22",
-    "prettier": "^3.8.3",
-    "typescript-eslint": "^8.60.1"
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "cors": "^2.8.5",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.21.0"
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.22"
   }
 }
