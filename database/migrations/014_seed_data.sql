@@ -32,9 +32,21 @@ INSERT INTO organization (
 (1, 'RB', 'RB', 'Railway Board', NULL, 1, '100', 'Delhi', 'New Delhi', 'Railway Board, New Delhi', '110001'),
 (2, 'NR', 'ZONE', 'Northern Railway', 1, 2, '215', 'Delhi', 'New Delhi', 'Northern Railway Headquarters', '110001'),
 (3, 'CR', 'ZONE', 'Central Railway', 1, 2, '207', 'Maharashtra', 'Mumbai', 'Central Railway Headquarters', '400001'),
-(4, 'JUDW', 'WORKSHOP', 'Jagadhari Workshop, NR', 2, 3, '116', 'Haryana', 'Yamunanagar', 'Northern Railway Jagadhari Workshop', '135002'),
-(5, 'ASRW', 'WORKSHOP', 'Amritsar Workshop, NR', 2, 3, '102', 'Punjab', 'Amritsar', 'Northern Railway Amritsar Workshop', '143001'),
-(6, 'PRLW', 'WORKSHOP', 'Parel Workshop, CR', 3, 3, '131', 'Maharashtra', 'Mumbai', 'Central Railway Parel Workshop', '400012')
+(4, 'WR', 'ZONE', 'Western Railway', 1, 2, '211', 'Maharashtra', 'Mumbai', 'Western Railway Headquarters', '400020'),
+(5, 'SR', 'ZONE', 'Southern Railway', 1, 2, '226', 'Tamil Nadu', 'Chennai', 'Southern Railway Headquarters', '600003'),
+(6, 'ER', 'ZONE', 'Eastern Railway', 1, 2, '205', 'West Bengal', 'Kolkata', 'Eastern Railway Headquarters', '700014'),
+(7, 'JUDW', 'WORKSHOP', 'Jagadhari Workshop, Northern Railway', 2, 3, '116', 'Haryana', 'Yamunanagar', 'Northern Railway Jagadhari Workshop', '135002'),
+(8, 'ASRW', 'WORKSHOP', 'Amritsar Workshop, Northern Railway', 2, 3, '102', 'Punjab', 'Amritsar', 'Northern Railway Amritsar Workshop', '143001'),
+(9, 'LKO', 'WORKSHOP', 'Lucknow Workshop, Northern Railway', 2, 3, '118', 'Uttar Pradesh', 'Lucknow', 'Northern Railway Lucknow Workshop', '226004'),
+(10, 'PRLW', 'WORKSHOP', 'Parel Workshop, Central Railway', 3, 3, '131', 'Maharashtra', 'Mumbai', 'Central Railway Parel Workshop', '400012'),
+(11, 'NGPW', 'WORKSHOP', 'Nagpur Workshop, Central Railway', 3, 3, '132', 'Maharashtra', 'Nagpur', 'Central Railway Nagpur Workshop', '440001'),
+(12, 'BSLW', 'WORKSHOP', 'Bhusawal Workshop, Central Railway', 3, 3, '133', 'Maharashtra', 'Bhusawal', 'Central Railway Bhusawal Workshop', '425201'),
+(13, 'ADIW', 'WORKSHOP', 'Ahmedabad Workshop, Western Railway', 4, 3, '141', 'Gujarat', 'Ahmedabad', 'Western Railway Ahmedabad Workshop', '380002'),
+(14, 'RTMW', 'WORKSHOP', 'Ratlam Workshop, Western Railway', 4, 3, '142', 'Madhya Pradesh', 'Ratlam', 'Western Railway Ratlam Workshop', '457001'),
+(15, 'PERW', 'WORKSHOP', 'Perambur Workshop, Southern Railway', 5, 3, '151', 'Tamil Nadu', 'Chennai', 'Southern Railway Perambur Workshop', '600011'),
+(16, 'MDUW', 'WORKSHOP', 'Madurai Workshop, Southern Railway', 5, 3, '152', 'Tamil Nadu', 'Madurai', 'Southern Railway Madurai Workshop', '625001'),
+(17, 'LILW', 'WORKSHOP', 'Liluah Workshop, Eastern Railway', 6, 3, '161', 'West Bengal', 'Howrah', 'Eastern Railway Liluah Workshop', '711204'),
+(18, 'KGPW', 'WORKSHOP', 'Kharagpur Workshop, Eastern Railway', 6, 3, '162', 'West Bengal', 'Kharagpur', 'Eastern Railway Kharagpur Workshop', '721301')
 ON CONFLICT (org_id) DO UPDATE SET
     org_code = EXCLUDED.org_code,
     org_type = EXCLUDED.org_type,
@@ -53,12 +65,15 @@ SELECT setval(pg_get_serial_sequence('organization', 'org_id'), (SELECT MAX(org_
 INSERT INTO user_account (
     user_id, username, full_name, email, password_hash, org_id, role_id, is_active
 ) VALUES
-(1, 'rb_admin', 'Railway Board Admin', 'rb.admin@example.test', '$2b$10$CPD6qpx1KpvOJh.xteUtmuCImLD43J./atu8hw3mZ6BOsgA4iD8mS', 1, 1, TRUE),
-(2, 'zone_nr', 'Northern Railway Officer', 'zone.nr@example.test', '$2b$10$sfP931ju9kcfsTdC.6PJ7uTwqrh143Eygqt3wOrvFC2Ksai458oEu', 2, 2, TRUE),
-(3, 'zone_cr', 'Central Railway Officer', 'zone.cr@example.test', '$2b$10$Lvaty9FAS.g9SVPODoVdOutNu6qLYJa76koBo.YXcf01TB1NAw7MG', 3, 2, TRUE),
-(4, 'workshop_judw', 'Jagadhari Workshop User', 'judw@example.test', '$2b$10$4pJNmvxmAKXPDf9DRiWKReE.y9VgIx34WNaqF4Zw8EvpDLbyBfru2', 4, 3, TRUE),
-(5, 'workshop_asrw', 'Amritsar Workshop User', 'asrw@example.test', '$2b$10$9tkKt5maZ1PD1gptOoI7BuYZ571jq0FRDKrEbxEQRpXZazQ7i.7w6', 5, 3, TRUE),
-(6, 'workshop_prlw', 'Parel Workshop User', 'prlw@example.test', '$2b$10$MKaZ2GMtqd.1eKvEryzdouDH69y2psOIfGdHiAil5SwZkOjTnqlPO', 6, 3, TRUE)
+(1, 'rb_admin', 'Railway Board Admin', 'rb.admin@example.test', '$2b$10$X16dwkaGACt1sEsn22quq.0I1xD68wOHDUG5SwUkH181FgTWHE5bS', 1, 1, TRUE),
+(2, 'zone_nr', 'Northern Railway Officer', 'zone.nr@example.test', '$2b$10$X16dwkaGACt1sEsn22quq.0I1xD68wOHDUG5SwUkH181FgTWHE5bS', 2, 2, TRUE),
+(3, 'zone_cr', 'Central Railway Officer', 'zone.cr@example.test', '$2b$10$X16dwkaGACt1sEsn22quq.0I1xD68wOHDUG5SwUkH181FgTWHE5bS', 3, 2, TRUE),
+(4, 'workshop_judw', 'Jagadhari Workshop User', 'judw@example.test', '$2b$10$X16dwkaGACt1sEsn22quq.0I1xD68wOHDUG5SwUkH181FgTWHE5bS', 7, 3, TRUE),
+(5, 'workshop_asrw', 'Amritsar Workshop User', 'asrw@example.test', '$2b$10$X16dwkaGACt1sEsn22quq.0I1xD68wOHDUG5SwUkH181FgTWHE5bS', 8, 3, TRUE),
+(6, 'workshop_prlw', 'Parel Workshop User', 'prlw@example.test', '$2b$10$X16dwkaGACt1sEsn22quq.0I1xD68wOHDUG5SwUkH181FgTWHE5bS', 10, 3, TRUE),
+(7, 'demo_admin', 'Demo Admin', 'demo.admin@example.test', '$2b$10$X16dwkaGACt1sEsn22quq.0I1xD68wOHDUG5SwUkH181FgTWHE5bS', 1, 1, TRUE),
+(8, 'demo_zone', 'Demo Zone Officer', 'demo.zone@example.test', '$2b$10$X16dwkaGACt1sEsn22quq.0I1xD68wOHDUG5SwUkH181FgTWHE5bS', 2, 2, TRUE),
+(9, 'demo_workshop', 'Demo Workshop User', 'demo.workshop@example.test', '$2b$10$X16dwkaGACt1sEsn22quq.0I1xD68wOHDUG5SwUkH181FgTWHE5bS', 7, 3, TRUE)
 ON CONFLICT (user_id) DO UPDATE SET
     username = EXCLUDED.username,
     full_name = EXCLUDED.full_name,
