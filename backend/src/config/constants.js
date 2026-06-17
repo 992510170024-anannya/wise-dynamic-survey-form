@@ -39,8 +39,8 @@ export const FIELD_TYPES = Object.freeze({
 });
 
 export const AUTH_CONFIG = Object.freeze({
-  ACCESS_TOKEN_EXPIRES_IN: '15m',
-  REFRESH_TOKEN_EXPIRES_IN: '7d',
+  ACCESS_TOKEN_EXPIRES_IN: '5m',
+  REFRESH_TOKEN_EXPIRES_IN: '7m',
   REFRESH_COOKIE_NAME: 'wise_refresh_token',
 });
 

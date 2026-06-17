@@ -18,32 +18,50 @@ router.get(
 
     if (req.query.userId) {
       values.push(Number(req.query.userId));
-      clauses.push(`user_id = $${values.length}`);
+      clauses.push(`al.user_id = $${values.length}`);
     }
 
     if (req.query.action) {
       values.push(req.query.action);
-      clauses.push(`action_type = $${values.length}`);
+      clauses.push(`al.action_type = $${values.length}`);
     }
 
     if (req.query.fromDate) {
       values.push(req.query.fromDate);
-      clauses.push(`created_at::date >= $${values.length}`);
+      clauses.push(`al.created_at::date >= $${values.length}`);
     }
 
     if (req.query.toDate) {
       values.push(req.query.toDate);
-      clauses.push(`created_at::date <= $${values.length}`);
+      clauses.push(`al.created_at::date <= $${values.length}`);
     }
 
     const whereClause = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
 
     const [dataResult, countResult] = await Promise.all([
       pool.query(
-        `SELECT * FROM audit_log ${whereClause} ORDER BY created_at DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+        `SELECT
+           al.*,
+           ua.username,
+           ua.full_name,
+           r.role_name,
+           CASE
+             WHEN r.role_level = 'ZONAL' THEN 'NR'
+             WHEN r.role_level = 'WORKSHOP' THEN 'WS'
+             ELSE r.role_level
+           END AS role_level,
+           o.org_code,
+           o.org_desc
+         FROM audit_log al
+         LEFT JOIN user_account ua ON ua.user_id = al.user_id
+         LEFT JOIN role r ON r.role_id = ua.role_id
+         LEFT JOIN organization o ON o.org_id = ua.org_id
+         ${whereClause}
+         ORDER BY al.created_at DESC
+         LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
         [...values, limit, offset]
       ),
-      pool.query(`SELECT COUNT(*)::int AS total FROM audit_log ${whereClause}`, values),
+      pool.query(`SELECT COUNT(*)::int AS total FROM audit_log al ${whereClause}`, values),
     ]);
 
     res.json({

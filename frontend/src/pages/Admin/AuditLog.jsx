@@ -3,7 +3,16 @@ import AppLayout from '../../components/layout/AppLayout.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import Table from '../../components/shared/Table.jsx';
 import Button from '../../components/shared/Button.jsx';
+import Badge from '../../components/shared/Badge.jsx';
+import EmptyState from '../../components/shared/EmptyState.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+
+function getActionTone(action) {
+  if (action === 'LOGIN') return 'success';
+  if (action === 'DELETE') return 'danger';
+  if (action === 'CREATE' || action === 'SUBMIT') return 'warning';
+  return 'default';
+}
 
 function AuditLog() {
   const { api } = useAuth();
@@ -35,13 +44,24 @@ function AuditLog() {
       </div>
       <Table
         columns={[
-          { key: 'created_at', label: 'Created' },
-          { key: 'user_id', label: 'User ID' },
-          { key: 'action_type', label: 'Action' },
-          { key: 'entity_type', label: 'Entity' },
+          { key: 'created_at', label: 'Time', render: (row) => row.created_at ? new Date(row.created_at).toLocaleString() : '-' },
+          {
+            key: 'actor',
+            label: 'Actor',
+            render: (row) => (
+              <div>
+                <strong>{row.full_name || row.username || 'System'}</strong>
+                <div className="mono">{row.org_code || 'No org'} / {row.role_level || '-'}</div>
+              </div>
+            ),
+          },
+          { key: 'action_type', label: 'Action', render: (row) => <Badge label={row.action_type} tone={getActionTone(row.action_type)} /> },
+          { key: 'entity_type', label: 'Entity Type' },
           { key: 'entity_id', label: 'Entity ID' },
+          { key: 'ip_address', label: 'IP Address', render: (row) => row.ip_address || '-' },
         ]}
         rows={logs.map((log) => ({ ...log, id: log.log_id }))}
+        emptyState={<EmptyState title="No audit events" message="Write actions, login activity, and submissions will appear here." />}
       />
     </AppLayout>
   );
