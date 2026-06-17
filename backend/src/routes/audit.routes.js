@@ -5,6 +5,18 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import pool from '../config/db.js';
 
 const router = express.Router();
+const ACTION_ALIASES = Object.freeze({
+  CREATED: 'CREATE',
+  UPDATED: 'UPDATE',
+  DELETED: 'DELETE',
+  SUBMITTED: 'SUBMIT',
+});
+
+function normalizeAction(action) {
+  const value = String(action || '').trim().toUpperCase();
+
+  return ACTION_ALIASES[value] || value;
+}
 
 router.get(
   '/',
@@ -15,16 +27,29 @@ router.get(
     const offset = (page - 1) * limit;
     const clauses = [];
     const values = [];
+    const search = String(req.query.search || '').trim();
 
-    if (req.query.userId) {
-      values.push(Number(req.query.userId));
-      clauses.push(`al.user_id = $${values.length}`);
-    }
+if (req.query.userId) {
+  values.push(Number(req.query.userId));
+  clauses.push(`al.user_id = $${values.length}`);
+}
 
-    if (req.query.action) {
-      values.push(req.query.action);
-      clauses.push(`al.action_type = $${values.length}`);
-    }
+if (search) {
+  values.push(`%${search}%`);
+  clauses.push(`(
+    action_type ILIKE $${values.length}
+    OR entity_type ILIKE $${values.length}
+    OR entity_id::text ILIKE $${values.length}
+    OR user_id::text ILIKE $${values.length}
+    OR new_value::text ILIKE $${values.length}
+    OR old_value::text ILIKE $${values.length}
+  )`);
+}
+
+if (req.query.action) {
+  values.push(normalizeAction(req.query.action));
+  clauses.push(`UPPER(action_type) = $${values.length}`);
+}
 
     if (req.query.fromDate) {
       values.push(req.query.fromDate);

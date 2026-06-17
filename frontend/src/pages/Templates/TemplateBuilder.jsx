@@ -1,299 +1,674 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import AppLayout from '../../components/layout/AppLayout.jsx';
-import PageHeader from '../../components/layout/PageHeader.jsx';
-import FieldBuilder from '../../components/forms/FieldBuilder.jsx';
-import FieldTypeIcon from '../../components/forms/FieldTypeIcon.jsx';
-import Badge from '../../components/shared/Badge.jsx';
-import Button from '../../components/shared/Button.jsx';
-import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useEffect, useState, useRef } from 'react';
+import Sortable from 'sortablejs';
+import '../Templates/TemplateBuilder.css';
 
-const FIELD_LIBRARY = [
-  { type: 'text', label: 'Text' },
-  { type: 'textarea', label: 'Text Area' },
-  { type: 'number', label: 'Number' },
-  { type: 'email', label: 'Email' },
-  { type: 'date', label: 'Date' },
-  { type: 'radio', label: 'Radio' },
-  { type: 'checkbox', label: 'Checkbox' },
-  { type: 'multi_select', label: 'Multi Select' },
-  { type: 'file_upload', label: 'File Upload' },
-];
+function TemplateBuilder() {
+  const [templateName, setTemplateName] = useState('');
+  const [templateDesc, setTemplateDesc] = useState('');
+  const [fields, setFields] = useState([]);
+  const [expandedFieldId, setExpandedFieldId] = useState(null);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+  const fieldListRef = useRef(null);
+  const nextFieldIdRef = useRef(1);
 
-function createBlankField() {
-  return {
-    field_label: '',
-    field_key: '',
+  // Initialize Sortable when component mounts
+  useEffect(() => {
+    if (fieldListRef.current && fields.length > 0) {
+      Sortable.create(fieldListRef.current, {
+        animation: 150,
+        ghostClass: 'sortable-ghost',
+        handle: '.drag-handle',
+        onEnd: (evt) => {
+          const newFields = [...fields];
+          const [moved] = newFields.splice(evt.oldIndex, 1);
+          newFields.splice(evt.newIndex, 0, moved);
+          setFields(newFields);
+        }
+      });
+    }
+  }, [fields]);
+
+  // Initialize Sortable when component mounts
+  useEffect(() => {
+    if (fieldListRef.current && fields.length > 0) {
+      Sortable.create(fieldListRef.current, {
+        animation: 150,
+        ghostClass: 'sortable-ghost',
+        handle: '.drag-handle',
+        onEnd: (evt) => {
+          const newFields = [...fields];
+          const [moved] = newFields.splice(evt.oldIndex, 1);
+          newFields.splice(evt.newIndex, 0, moved);
+          setFields(newFields);
+        }
+      });
+    }
+  }, [fields]);
+
+  const createField = () => ({
+    id: `field_${nextFieldIdRef.current++}`,
+    label: '',
     field_type: 'text',
     is_required: false,
     help_text: '',
-    default_value: '',
-    validation_rules: {},
-    options: [],
+    options: []
+  });
+
+  const addField = () => {
+    setFields([...fields, createField()]);
   };
-}
 
-function TemplateBuilder({ editMode = false }) {
-  const { api } = useAuth();
-  const navigate = useNavigate();
-  const { id } = useParams();
-  const [template, setTemplate] = useState({ template_name: '', description: '', status: 'DRAFT', version: 1 });
-  const [fields, setFields] = useState([]);
-  const [activeFieldId, setActiveFieldId] = useState('');
-  const [orgs, setOrgs] = useState([]);
-  const [assignments, setAssignments] = useState([]);
-  const [selectedTargets, setSelectedTargets] = useState([]);
-  const [draggedFieldId, setDraggedFieldId] = useState('');
-  const [showPublishPanel, setShowPublishPanel] = useState(false);
-  const [publishAudience, setPublishAudience] = useState('all');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const deleteField = (id) => {
+    setFields(fields.filter(f => f.id !== id));
+  };
 
-  useEffect(() => {
-    api.get('/api/orgs').then((response) => setOrgs((response.data.orgs || []).filter((org) => org.org_type === 'WORKSHOP')));
-
-    if (editMode && id) {
-      api.get(`/api/templates/${id}`).then((response) => {
-        const loadedTemplate = response.data.template;
-        setTemplate(loadedTemplate);
-        setFields((loadedTemplate.fields || []).map((field, index) => ({ ...field, localId: `field-${index}-${field.field_key}` })));
-        setAssignments(loadedTemplate.targets || []);
-        setSelectedTargets((loadedTemplate.targets || []).map((target) => target.target_org_id));
-      });
-    }
-  }, [api, editMode, id]);
-
-  const activeField = useMemo(() => fields.find((field) => field.localId === activeFieldId) || null, [activeFieldId, fields]);
-
-  function slugify(value) {
-    return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  }
-
-  function updateFieldDraft(nextField) {
-    setFields((current) => current.map((field) => {
-      if (field.localId !== nextField.localId) {
-        return field;
+  const updateField = (id, key, value) => {
+    setFields(fields.map(f => {
+      if (f.id === id) {
+        const updated = { ...f, [key]: value };
+        // Reset options if switching from options-based field
+        if (key === 'field_type' && !['dropdown', 'radio', 'multiselect'].includes(value)) {
+          updated.options = [];
+        }
+        return updated;
       }
-
-      const shouldResyncKey = !field.field_key || field.field_key === slugify(field.field_label);
-
-      return {
-        ...nextField,
-        field_key: shouldResyncKey ? slugify(nextField.field_label) : nextField.field_key,
-        validation_rules: nextField.validation_rules || {},
-        options: Array.isArray(nextField.options) ? nextField.options : [],
-      };
+      return f;
     }));
-  }
+  };
 
-  function addFieldByType(fieldType) {
-    const label = FIELD_LIBRARY.find((item) => item.type === fieldType)?.label || 'Field';
-    const nextField = {
-      ...createBlankField(),
-      field_type: fieldType,
-      field_label: label,
-      field_key: slugify(label),
-      localId: `local-${Date.now()}-${fieldType}`,
-    };
+  const toggleExpand = (id) => {
+    setExpandedFieldId(expandedFieldId === id ? null : id);
+  };
 
-    setFields((current) => [...current, nextField]);
-    setActiveFieldId(nextField.localId);
-  }
+  const addFieldOption = (fieldId) => {
+    setFields(fields.map(f => {
+      if (f.id === fieldId) {
+        return { ...f, options: [...(f.options || []), ''] };
+      }
+      return f;
+    }));
+  };
 
-  function moveField(sourceId, targetId) {
-    if (!sourceId || !targetId || sourceId === targetId) return;
-    setFields((current) => {
-      const sourceIndex = current.findIndex((field) => field.localId === sourceId);
-      const targetIndex = current.findIndex((field) => field.localId === targetId);
-      if (sourceIndex === -1 || targetIndex === -1) return current;
-      const next = [...current];
-      const [moved] = next.splice(sourceIndex, 1);
-      next.splice(targetIndex, 0, moved);
-      return next;
+  const removeFieldOption = (fieldId, optionIndex) => {
+    setFields(fields.map(f => {
+      if (f.id === fieldId) {
+        return { ...f, options: f.options.filter((_, idx) => idx !== optionIndex) };
+      }
+      return f;
+    }));
+  };
+
+  const updateFieldOption = (fieldId, optionIndex, value) => {
+    setFields(fields.map(f => {
+      if (f.id === fieldId && f.options) {
+        const newOptions = [...f.options];
+        newOptions[optionIndex] = value;
+        return { ...f, options: newOptions };
+      }
+      return f;
+    }));
+  };
+
+  const needsOptions = (fieldType) => ['dropdown', 'radio', 'multiselect'].includes(fieldType);
+
+  const validateForm = () => {
+    const errors = {};
+
+    if (!templateName.trim()) {
+      errors.templateName = 'Template name is required';
+    }
+
+    fields.forEach(field => {
+      if (!field.label.trim()) {
+        errors[`label_${field.id}`] = 'Field label is required';
+      }
+      if (needsOptions(field.field_type)) {
+        const validOptions = field.options.filter(opt => opt.trim());
+        if (validOptions.length < 2) {
+          errors[`options_${field.id}`] = 'At least 2 options required';
+        }
+      }
     });
-  }
 
-  async function persistTemplate(publishMode = false) {
-    setError('');
+    return errors;
+  };
+
+  const saveTemplate = async (status) => {
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setErrorMessage('Please fix all errors before saving');
+      return;
+    }
+
     setSaving(true);
-    const payload = {
-      template_name: template.template_name,
-      description: template.description,
-      fields: fields.map((field, index) => ({ ...field, display_order: index + 1 })),
-    };
+    setErrorMessage('');
+    setSuccessMessage('');
 
     try {
-      if (!payload.template_name.trim()) {
-        throw new Error('Template name is required.');
+      const token = localStorage.getItem('wise_token');
+      if (!token) {
+        setErrorMessage('Error: Not authenticated. Please log in again.');
+        setSaving(false);
+        return;
       }
 
-      if (payload.fields.length === 0) {
-        throw new Error('Add at least one field before saving the template.');
-      }
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      const templateData = {
+        template_name: templateName.trim(),
+        description: templateDesc.trim(),
+        status: status,
+        fields: fields.map((field, idx) => ({
+          field_label: field.label,
+          field_type: field.field_type,
+          is_required: field.is_required,
+          help_text: field.help_text,
+          display_order: idx,
+          options: needsOptions(field.field_type) ? field.options
+            .filter(opt => opt.trim())
+            .map((optionLabel, optIdx) => ({
+              option_label: optionLabel,
+              option_value: optionLabel.toLowerCase().replace(/\s+/g, '_'),
+              display_order: optIdx
+            })) : []
+        }))
+      };
 
-      let templateId = id;
-      let currentTemplate = null;
+      const response = await fetch(`${apiUrl}/templates`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(templateData)
+      });
 
-      if (editMode) {
-        const response = await api.put(`/api/templates/${id}`, payload);
-        currentTemplate = response.data.template;
-        templateId = String(response.data.template.template_id);
-      } else {
-        const response = await api.post('/api/templates', payload);
-        currentTemplate = response.data.template;
-        templateId = String(response.data.template.template_id);
-      }
-
-      if (publishMode) {
-        const audienceTargets = publishAudience === 'all' ? orgs.map((org) => org.org_id) : selectedTargets;
-
-        if (audienceTargets.length === 0) {
-          throw new Error('Select at least one workshop before publishing.');
+      if (!response.ok) {
+        let errorMessage = 'Failed to save template';
+        try {
+          const errorText = await response.text();
+          if (errorText) {
+            const errorData = JSON.parse(errorText);
+            errorMessage = errorData.error?.message || errorMessage;
+          }
+        } catch (e) {
+          errorMessage = `Server error (${response.status})`;
         }
-
-        const targetResponse = await api.post(`/api/templates/${templateId}/targets`, {
-          target_org_ids: audienceTargets,
-          replace_existing: true,
-        });
-        setAssignments(targetResponse.data.targets || []);
-        setSelectedTargets(audienceTargets);
-
-        const publishResponse = await api.patch(`/api/templates/${templateId}/publish`);
-        currentTemplate = publishResponse.data.template;
-        setTemplate(currentTemplate);
-        setShowPublishPanel(false);
-      } else {
-        setTemplate(currentTemplate);
+        throw new Error(errorMessage);
       }
 
-      navigate(`/templates/${templateId}/edit`, { replace: true });
-    } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || requestError.message || 'Unable to save template.');
+      const responseText = await response.text();
+      if (!responseText) {
+        throw new Error('Empty response from server');
+      }
+      const data = JSON.parse(responseText);
+
+      const statusText = status === 'draft' ? 'Draft' : 'Published';
+      setSuccessMessage(`Template saved as ${statusText}!`);
+
+      setTimeout(() => {
+        setTemplateName('');
+        setTemplateDesc('');
+        setFields([]);
+        nextFieldIdRef.current = 1;
+        setExpandedFieldId(null);
+      }, 1500);
+    } catch (error) {
+      setErrorMessage(`Error: ${error.message}`);
     } finally {
       setSaving(false);
     }
-  }
+  };
+
+  const needsOptionsField = (field) => needsOptions(field.field_type);
 
   return (
-    <AppLayout>
-      <PageHeader
-        title={editMode ? 'Template Builder' : 'New Template'}
-        subtitle="Create form fields, reorder them by drag-and-drop, then save as draft or publish to all workshops or a custom set."
-        actions={(
-          <div className="toolbar-actions">
-            <Button variant="secondary" onClick={() => persistTemplate(false)} disabled={saving}>
-              {saving ? 'Saving...' : 'Save Draft'}
-            </Button>
-            <Button onClick={() => setShowPublishPanel((current) => !current)} disabled={saving}>
-              Save & Publish
-            </Button>
-          </div>
+    <div style={styles.container}>
+      <div style={styles.content}>
+        <div style={styles.header}>
+          <h1 style={styles.title}>Create Form Template</h1>
+          <p style={styles.subtitle}>Design a reusable form for railway workshops to fill out</p>
+        </div>
+
+        {successMessage && (
+          <div style={styles.successMessage}>{successMessage}</div>
         )}
-      />
-      {error ? <div className="summary-card error-card">{error}</div> : null}
-      {showPublishPanel ? (
-        <div className="card publish-dropdown-card">
-          <div className="card-heading">
-            <div>
-              <h3>Publish Audience</h3>
-              <p>Choose whether this template should go to every workshop or only a selected set.</p>
-            </div>
+        {errorMessage && (
+          <div style={styles.errorMessage}>{errorMessage}</div>
+        )}
+
+        <div style={styles.formSection}>
+          <div style={styles.formGroup}>
+            <label style={styles.label}>Template Name *</label>
+            <input
+              type="text"
+              placeholder="e.g., Monthly Safety Checklist"
+              value={templateName}
+              onChange={(e) => setTemplateName(e.target.value)}
+              style={styles.input}
+            />
           </div>
-          <div className="publish-choice-row">
-            <button type="button" className={`publish-choice-pill ${publishAudience === 'all' ? 'active' : ''}`.trim()} onClick={() => setPublishAudience('all')}>
-              All Workshops
-            </button>
-            <button type="button" className={`publish-choice-pill ${publishAudience === 'custom' ? 'active' : ''}`.trim()} onClick={() => setPublishAudience('custom')}>
-              Custom Selection
-            </button>
-          </div>
-          {publishAudience === 'custom' ? (
-            <div className="publish-target-picker">
-              {orgs.map((org) => (
-                <label key={org.org_id} className="choice-item">
-                  <input
-                    type="checkbox"
-                    checked={selectedTargets.includes(org.org_id)}
-                    onChange={(event) => setSelectedTargets((current) => event.target.checked ? [...current, org.org_id] : current.filter((item) => item !== org.org_id))}
-                  />
-                  <span>{org.org_code} / {org.org_desc}</span>
-                </label>
-              ))}
-            </div>
-          ) : (
-            <div className="summary-card">This template will be published to all visible workshop units.</div>
-          )}
-          <div className="toolbar-actions">
-            <Button variant="ghost" onClick={() => setShowPublishPanel(false)}>Cancel</Button>
-            <Button onClick={() => persistTemplate(true)} disabled={saving}>
-              {saving ? 'Publishing...' : 'Publish Template'}
-            </Button>
+
+          <div style={styles.formGroup}>
+            <label style={styles.label}>Description</label>
+            <textarea
+              placeholder="Describe what this form is for..."
+              value={templateDesc}
+              onChange={(e) => setTemplateDesc(e.target.value)}
+              style={styles.textarea}
+            />
           </div>
         </div>
-      ) : null}
-      <div className="template-title-card card">
-        <label>Template name<input value={template.template_name} onChange={(event) => setTemplate({ ...template, template_name: event.target.value })} /></label>
-        <label>Description<textarea value={template.description || ''} onChange={(event) => setTemplate({ ...template, description: event.target.value })} /></label>
-      </div>
-      <div className="template-builder-grid">
-        <section className="builder-panel">
-          <div className="field-library-card">
-            <div className="card-heading">
-              <div>
-                <h3>Field Palette</h3>
-                <p>Choose from the common controls used in Railway Board reporting formats.</p>
-              </div>
-            </div>
-            <div className="field-library-grid">
-              {FIELD_LIBRARY.map((item) => (
-                <button key={item.type} type="button" className="field-library-item" onClick={() => addFieldByType(item.type)}>
-                  <FieldTypeIcon type={item.type} />
-                  <span>{item.label}</span>
-                </button>
-              ))}
-            </div>
+
+        <div style={styles.formSection}>
+          <label style={styles.sectionLabel}>Form Fields</label>
+          <div ref={fieldListRef} style={styles.fieldList}>
+            {fields.length === 0 ? (
+              <p style={styles.emptyMessage}>No fields added yet</p>
+            ) : (
+              fields.map((field) => (
+                <div key={field.id} style={{...styles.fieldCard, ...(expandedFieldId === field.id ? styles.fieldCardExpanded : {})}}>
+                  <div
+                    style={styles.fieldCardHeader}
+                    onClick={() => toggleExpand(field.id)}
+                  >
+                    <div style={styles.dragHandle}>⋮⋮</div>
+                    <div style={styles.fieldLabelDisplay}>
+                      {field.label || <em>Untitled Field</em>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); deleteField(field.id); }}
+                      style={styles.deleteBtn}
+                    >
+                      🗑
+                    </button>
+                  </div>
+
+                  {expandedFieldId === field.id && (
+                    <div style={styles.fieldCardContent}>
+                      <div style={styles.fieldRow}>
+                        <div>
+                          <label style={styles.label}>Field Label *</label>
+                          <input
+                            type="text"
+                            placeholder="Enter field label"
+                            value={field.label}
+                            onChange={(e) => updateField(field.id, 'label', e.target.value)}
+                            style={styles.input}
+                          />
+                        </div>
+                      </div>
+
+                      <div style={styles.fieldRowDouble}>
+                        <div>
+                          <label style={styles.label}>Field Type</label>
+                          <select
+                            value={field.field_type}
+                            onChange={(e) => updateField(field.id, 'field_type', e.target.value)}
+                            style={styles.input}
+                          >
+                            <option value="text">Text</option>
+                            <option value="number">Number</option>
+                            <option value="email">Email</option>
+                            <option value="date">Date</option>
+                            <option value="textarea">Text Area</option>
+                            <option value="dropdown">Dropdown</option>
+                            <option value="radio">Radio Buttons</option>
+                            <option value="multiselect">Multi Select</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label style={styles.label}>Required</label>
+                          <button
+                            type="button"
+                            style={{
+                              ...styles.toggleSwitch,
+                              ...(field.is_required ? styles.toggleSwitchActive : {})
+                            }}
+                            onClick={() => updateField(field.id, 'is_required', !field.is_required)}
+                          />
+                        </div>
+                      </div>
+
+                      <div style={styles.fieldRow}>
+                        <div>
+                          <label style={styles.label}>Help Text</label>
+                          <input
+                            type="text"
+                            placeholder="Optional helper text shown to user"
+                            value={field.help_text}
+                            onChange={(e) => updateField(field.id, 'help_text', e.target.value)}
+                            style={styles.input}
+                          />
+                        </div>
+                      </div>
+
+                      {needsOptionsField(field) && (
+                        <div style={styles.optionsSection}>
+                          <h4 style={styles.optionsTitle}>Options</h4>
+                          <div style={styles.optionsList}>
+                            {field.options.map((option, idx) => (
+                              <div key={idx} style={styles.optionItem}>
+                                <input
+                                  type="text"
+                                  placeholder="Option text"
+                                  value={option}
+                                  onChange={(e) => updateFieldOption(field.id, idx, e.target.value)}
+                                  style={styles.input}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => removeFieldOption(field.id, idx)}
+                                  style={styles.optionRemoveBtn}
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => addFieldOption(field.id)}
+                            style={styles.addOptionBtn}
+                          >
+                            + Add Option
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
           </div>
-          <div className="section-title-row">
-            <h2>Added Fields</h2>
-          </div>
-          {fields.map((field) => (
-            <div
-              key={field.localId}
-              className={`field-row ${draggedFieldId === field.localId ? 'dragging' : ''}`.trim()}
-              draggable
-              onDragStart={() => setDraggedFieldId(field.localId)}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={() => {
-                moveField(draggedFieldId, field.localId);
-                setDraggedFieldId('');
-              }}
-              onDragEnd={() => setDraggedFieldId('')}
-            >
-              <div className="field-row-drag">::</div>
-              <FieldTypeIcon type={field.field_type} />
-              <div className="field-row-main" onClick={() => setActiveFieldId(field.localId)} role="presentation">
-                <strong>{field.field_label || 'Untitled field'}</strong>
-                <span className="mono">{field.field_key || 'field_key'}</span>
-              </div>
-              {field.is_required ? <Badge label="Required" tone="warning" /> : null}
-              <button type="button" className="icon-button" onClick={() => setFields((current) => current.filter((item) => item.localId !== field.localId))}>x</button>
-            </div>
-          ))}
-        </section>
-        <section className="builder-panel">
-          {activeField ? (
-            <FieldBuilder
-              field={activeField}
-              onChange={updateFieldDraft}
-            />
-          ) : (
-            <div className="editor-placeholder"><h3>Field Editor</h3><p>Select a field to configure label, validations, and options.</p></div>
-          )}
-          {assignments.length > 0 ? <div className="assignment-list"><h3>Assigned Workshops</h3>{assignments.map((assignment) => <Badge key={assignment.target_id} label={assignment.org_code} tone="success" />)}</div> : null}
-        </section>
+          <button
+            type="button"
+            onClick={addField}
+            style={styles.addFieldBtn}
+          >
+            + Add Field
+          </button>
+        </div>
+
+        <div style={styles.buttonGroup}>
+          <button
+            type="button"
+            onClick={() => saveTemplate('draft')}
+            disabled={saving}
+            style={{...styles.btnDraft, opacity: saving ? 0.6 : 1}}
+          >
+            Save as Draft
+          </button>
+          <button
+            type="button"
+            onClick={() => saveTemplate('published')}
+            disabled={saving}
+            style={{...styles.btnPublish, opacity: saving ? 0.6 : 1}}
+          >
+            Save & Publish
+          </button>
+        </div>
       </div>
-    </AppLayout>
+    </div>
   );
 }
+
+const styles = {
+  container: {
+    maxWidth: '700px',
+    margin: '0 auto',
+    padding: '40px 20px',
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Helvetica", sans-serif',
+    backgroundColor: '#fafafa',
+    minHeight: '100vh'
+  },
+  content: {
+    backgroundColor: '#fafafa'
+  },
+  header: {
+    marginBottom: '40px',
+    paddingBottom: '20px',
+    borderBottom: '1px solid #e0e0e0'
+  },
+  title: {
+    fontSize: '28px',
+    fontWeight: '600',
+    marginBottom: '8px',
+    color: '#1a1a1a'
+  },
+  subtitle: {
+    color: '#666',
+    fontSize: '14px'
+  },
+  successMessage: {
+    backgroundColor: '#4caf50',
+    color: 'white',
+    padding: '12px 16px',
+    borderRadius: '6px',
+    marginBottom: '20px',
+    fontSize: '14px'
+  },
+  errorMessage: {
+    backgroundColor: '#ffebee',
+    color: '#c62828',
+    padding: '12px 16px',
+    borderRadius: '6px',
+    marginBottom: '20px',
+    fontSize: '14px',
+    borderLeft: '4px solid #d32f2f'
+  },
+  formSection: {
+    marginBottom: '30px'
+  },
+  formGroup: {
+    marginBottom: '20px'
+  },
+  label: {
+    display: 'block',
+    fontWeight: '500',
+    marginBottom: '8px',
+    fontSize: '14px',
+    color: '#333'
+  },
+  sectionLabel: {
+    display: 'block',
+    fontWeight: '600',
+    marginBottom: '16px',
+    fontSize: '14px',
+    color: '#333'
+  },
+  input: {
+    width: '100%',
+    padding: '12px',
+    border: '1px solid #d0d0d0',
+    borderRadius: '6px',
+    fontSize: '14px',
+    fontFamily: 'inherit',
+    transition: 'border-color 0.2s',
+    boxSizing: 'border-box'
+  },
+  textarea: {
+    width: '100%',
+    padding: '12px',
+    border: '1px solid #d0d0d0',
+    borderRadius: '6px',
+    fontSize: '14px',
+    fontFamily: 'inherit',
+    minHeight: '80px',
+    resize: 'vertical',
+    boxSizing: 'border-box'
+  },
+  fieldList: {
+    marginBottom: '30px'
+  },
+  emptyMessage: {
+    color: '#999',
+    fontSize: '14px',
+    fontStyle: 'italic',
+    textAlign: 'center',
+    padding: '20px'
+  },
+  fieldCard: {
+    backgroundColor: 'white',
+    border: '1px solid #e0e0e0',
+    borderRadius: '8px',
+    marginBottom: '12px',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+    overflow: 'hidden',
+    transition: 'all 0.2s'
+  },
+  fieldCardExpanded: {
+    borderColor: '#1e88e5',
+    borderLeft: '4px solid #1e88e5'
+  },
+  fieldCardHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    padding: '16px',
+    backgroundColor: '#fafafa',
+    cursor: 'pointer',
+    userSelect: 'none',
+    transition: 'background-color 0.2s'
+  },
+  dragHandle: {
+    display: 'flex',
+    alignItems: 'center',
+    cursor: 'grab',
+    color: '#999',
+    marginRight: '12px',
+    fontSize: '18px'
+  },
+  fieldLabelDisplay: {
+    flex: 1,
+    fontWeight: '500',
+    color: '#333',
+    fontSize: '14px'
+  },
+  deleteBtn: {
+    background: 'none',
+    border: 'none',
+    color: '#999',
+    cursor: 'pointer',
+    padding: '4px 8px',
+    fontSize: '18px',
+    transition: 'color 0.2s'
+  },
+  fieldCardContent: {
+    display: 'block',
+    padding: '20px',
+    borderTop: '1px solid #e0e0e0'
+  },
+  fieldRow: {
+    marginBottom: '16px'
+  },
+  fieldRowDouble: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '16px',
+    marginBottom: '16px'
+  },
+  toggleSwitch: {
+    position: 'relative',
+    width: '48px',
+    height: '24px',
+    backgroundColor: '#d0d0d0',
+    borderRadius: '12px',
+    cursor: 'pointer',
+    transition: 'background-color 0.3s',
+    border: 'none',
+    padding: 0,
+    boxSizing: 'border-box'
+  },
+  toggleSwitchActive: {
+    backgroundColor: '#1e88e5'
+  },
+  optionsSection: {
+    backgroundColor: '#f9f9f9',
+    padding: '16px',
+    borderRadius: '6px',
+    marginTop: '16px'
+  },
+  optionsTitle: {
+    fontSize: '13px',
+    fontWeight: '600',
+    marginBottom: '12px',
+    color: '#333',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px'
+  },
+  optionsList: {
+    marginBottom: '12px'
+  },
+  optionItem: {
+    display: 'flex',
+    gap: '8px',
+    marginBottom: '8px'
+  },
+  optionRemoveBtn: {
+    background: 'none',
+    border: 'none',
+    color: '#999',
+    cursor: 'pointer',
+    padding: '8px',
+    fontSize: '16px',
+    transition: 'color 0.2s'
+  },
+  addOptionBtn: {
+    width: '100%',
+    padding: '8px',
+    border: '1px dashed #d0d0d0',
+    borderRadius: '4px',
+    backgroundColor: 'white',
+    color: '#1e88e5',
+    cursor: 'pointer',
+    fontSize: '13px',
+    fontWeight: '500',
+    transition: 'all 0.2s'
+  },
+  addFieldBtn: {
+    width: '100%',
+    padding: '12px',
+    border: '2px dashed #d0d0d0',
+    borderRadius: '6px',
+    backgroundColor: 'white',
+    color: '#1e88e5',
+    cursor: 'pointer',
+    fontSize: '14px',
+    fontWeight: '500',
+    transition: 'all 0.2s',
+    marginBottom: '30px'
+  },
+  buttonGroup: {
+    display: 'flex',
+    gap: '12px',
+    justifyContent: 'flex-end',
+    paddingTop: '20px',
+    borderTop: '1px solid #e0e0e0'
+  },
+  btnDraft: {
+    padding: '12px 24px',
+    borderRadius: '6px',
+    fontSize: '14px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+    border: '2px solid #d0d0d0',
+    backgroundColor: 'white',
+    color: '#333'
+  },
+  btnPublish: {
+    padding: '12px 24px',
+    borderRadius: '6px',
+    fontSize: '14px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+    border: 'none',
+    backgroundColor: '#1e88e5',
+    color: 'white'
+  }
+};
 
 export default TemplateBuilder;

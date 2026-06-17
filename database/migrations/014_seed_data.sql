@@ -85,3 +85,37 @@ ON CONFLICT (user_id) DO UPDATE SET
     updated_at = CURRENT_TIMESTAMP;
 
 SELECT setval(pg_get_serial_sequence('user_account', 'user_id'), (SELECT MAX(user_id) FROM user_account));
+-- 1. Template
+INSERT INTO dynamic_template (template_id, created_by_org, created_by_user, template_name, description, status, version, published_at, updated_at)
+VALUES (10, 1, 7, 'Monthly Machine Report', 'Machine count and condition reporting', 'PUBLISHED', 1, NOW(), NOW())
+ON CONFLICT (template_id) DO NOTHING;
+
+-- 2. Fields
+INSERT INTO template_field (field_id, template_id, display_order, field_label, field_key, field_type, is_required, help_text)
+VALUES
+(10, 10, 1, 'No. of Machines', 'no_of_machines', 'number', true, 'Total machines in workshop'),
+(11, 10, 2, 'No. of Tools', 'no_of_tools', 'number', true, 'Total tools in workshop')
+ON CONFLICT (field_id) DO NOTHING;
+
+-- 3. Targets (assign to JUDW, ASRW, LKO under NR)
+INSERT INTO template_target (target_id, template_id, target_org_id, valid_from, valid_to, is_active)
+VALUES
+(10, 10, 7, '2026-06-01', '2026-06-30', true),
+(11, 10, 8, '2026-06-01', '2026-06-30', true),
+(12, 10, 9, '2026-06-01', '2026-06-30', true)
+ON CONFLICT (template_id, target_org_id) DO NOTHING;
+
+-- 4. Submissions (corrected status values)
+INSERT INTO form_submission (submission_id, template_id, submitted_by_org, submitted_by_user, status, submitted_at, period_month, period_year)
+VALUES
+(10, 10, 7, 4, 'SUBMITTED', '2026-06-10', 6, 2026),
+(11, 10, 8, 5, 'SUBMITTED', '2026-06-12', 6, 2026),
+(12, 10, 10, 6, 'DRAFT', NULL, 6, 2026)
+ON CONFLICT (submission_id) DO NOTHING;
+
+-- 5. Answers
+INSERT INTO submission_value (value_id, submission_id, field_id, response_value)
+VALUES
+(10, 10, 10, '42'), (11, 10, 11, '18'),
+(12, 11, 10, '35'), (13, 11, 11, '12')
+ON CONFLICT (value_id) DO NOTHING;

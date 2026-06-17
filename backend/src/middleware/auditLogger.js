@@ -2,6 +2,22 @@ import pool from '../config/db.js';
 
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const SENSITIVE_KEYS = ['password', 'password_hash', 'refreshToken', 'accessToken'];
+const SKIPPED_PATHS = new Set([
+  '/auth/refresh',
+  '/api/auth/refresh',
+]);
+
+const SKIPPED_PREFIXES = [
+  '/audit',
+  '/api/audit',
+  '/api/audit-log',
+];
+
+function shouldSkipAudit(req) {
+  const path = (req.originalUrl || req.path || '').split('?')[0];
+
+  return SKIPPED_PATHS.has(path) || SKIPPED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
 
 function redact(value) {
   if (Array.isArray(value)) return value.map(redact);
@@ -36,13 +52,13 @@ function defaultAuditPayload(req, res) {
 }
 
 export function auditLogger(req, res, next) {
-  if (!WRITE_METHODS.has(req.method.toUpperCase())) {
+  if (!WRITE_METHODS.has(req.method.toUpperCase()) || shouldSkipAudit(req)) {
     return next();
   }
 
   res.on('finish', () => {
     setImmediate(async () => {
-      if (res.statusCode >= 400) {
+      if (req.skipAudit || res.statusCode >= 400) {
         return;
       }
 

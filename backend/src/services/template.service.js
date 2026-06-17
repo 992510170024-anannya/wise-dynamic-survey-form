@@ -34,10 +34,12 @@ export async function getTemplateById(templateId) {
       )
     : { rows: [] };
   const targetsResult = await pool.query(
-    `SELECT tt.*, o.org_code, o.org_desc, o.org_type
+    `SELECT tt.*, o.org_code, o.org_desc, o.org_type, o.parent_org_id, parent.org_code AS parent_org_code
      FROM template_target tt
      JOIN organization o ON o.org_id = tt.target_org_id
+     LEFT JOIN organization parent ON parent.org_id = o.parent_org_id
      WHERE tt.template_id = $1
+       AND tt.is_active = TRUE
      ORDER BY o.org_code`,
     [templateId]
   );
@@ -127,6 +129,37 @@ export async function listTemplates(user) {
 async function replaceTemplateFields(client, templateId, fields) {
   await client.query('DELETE FROM template_field WHERE template_id = $1', [templateId]);
 
+  const usedKeys = new Set();
+
+  function normalizeFieldType(fieldType) {
+    const value = String(fieldType || FIELD_TYPES.TEXT).toLowerCase();
+
+    if (value === 'dropdown') return 'select';
+    if (value === 'multiselect') return 'multi_select';
+    return value;
+  }
+
+  function buildFieldKey(field, index) {
+    const source = field.field_key || field.field_label || `field_${index + 1}`;
+    const baseKey = String(source)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 80) || `field_${index + 1}`;
+
+    let nextKey = baseKey;
+    let suffix = 2;
+
+    while (usedKeys.has(nextKey)) {
+      nextKey = `${baseKey}_${suffix}`;
+      suffix += 1;
+    }
+
+    usedKeys.add(nextKey);
+    return nextKey;
+  }
+
   for (let index = 0; index < fields.length; index += 1) {
     const field = fields[index];
     const fieldResult = await client.query(
@@ -139,8 +172,8 @@ async function replaceTemplateFields(client, templateId, fields) {
         templateId,
         field.display_order || index + 1,
         field.field_label,
-        field.field_key,
-        String(field.field_type || FIELD_TYPES.TEXT).toLowerCase(),
+        buildFieldKey(field, index),
+        normalizeFieldType(field.field_type),
         field.is_required || false,
         field.help_text || null,
         field.default_value || null,
@@ -252,6 +285,10 @@ export async function publishTemplate(user, templateId) {
 
   assertTemplateManageAccess(user, existing);
 
+  if (!existing.targets.some((target) => target.is_active)) {
+    throw createError(400, 'NO_TEMPLATE_TARGETS', 'Assign this form to at least one workshop before publishing.');
+  }
+
   await pool.query(
     `UPDATE dynamic_template
      SET status = $1, published_at = NOW(), updated_at = NOW()
@@ -263,6 +300,123 @@ export async function publishTemplate(user, templateId) {
     previous: existing,
     current: await getTemplateById(templateId),
   };
+}
+
+function uniquePositiveIds(values) {
+  if (!Array.isArray(values)) {
+    return [];
+  }
+
+  return [...new Set(values.map((value) => Number(value)).filter((value) => Number.isInteger(value) && value > 0))];
+}
+
+function buildScopedOrgPredicate(user, alias, startParam = 1) {
+  if (user.roleLevel === ROLE_LEVELS.RB) {
+    return { clause: '1=1', params: [], nextParam: startParam };
+  }
+
+  if (user.roleLevel === ROLE_LEVELS.NR) {
+    return {
+      clause: `${alias}.org_id IN (
+        WITH RECURSIVE user_scope AS (
+          SELECT org_id FROM organization WHERE org_id = $${startParam}
+          UNION ALL
+          SELECT child.org_id FROM organization child
+          JOIN user_scope parent ON child.parent_org_id = parent.org_id
+        )
+        SELECT org_id FROM user_scope
+      )`,
+      params: [user.orgId],
+      nextParam: startParam + 1,
+    };
+  }
+
+  return { clause: `${alias}.org_id = $${startParam}`, params: [user.orgId], nextParam: startParam + 1 };
+}
+
+async function resolveTemplateTargetOrgIds(user, payload) {
+  const targetScope = payload.target_scope || payload.scope || 'WORKSHOP';
+  const workshopIds = uniquePositiveIds(payload.target_org_ids || (payload.target_org_id ? [payload.target_org_id] : []));
+  const zoneIds = uniquePositiveIds(payload.target_zone_ids || (payload.target_zone_id ? [payload.target_zone_id] : []));
+  const scoped = buildScopedOrgPredicate(user, 'o');
+
+  if (targetScope === 'ALL_ZONES' || targetScope === 'ALL_WORKSHOPS') {
+    const result = await pool.query(
+      `SELECT o.org_id
+       FROM organization o
+       WHERE o.org_type = 'WORKSHOP'
+         AND o.is_active = TRUE
+         AND ${scoped.clause}
+       ORDER BY o.org_code`,
+      scoped.params
+    );
+
+    if (result.rows.length === 0) {
+      throw createError(400, 'NO_WORKSHOPS_IN_SCOPE', 'No active workshops are available in your scope.');
+    }
+
+    return result.rows.map((row) => row.org_id);
+  }
+
+  if (targetScope === 'ZONE') {
+    if (zoneIds.length === 0) {
+      throw createError(400, 'TARGET_ZONE_REQUIRED', 'Select at least one zone before assigning this form.');
+    }
+
+    const scopedZone = buildScopedOrgPredicate(user, 'z', 2);
+    const result = await pool.query(
+      `WITH RECURSIVE selected_zones AS (
+         SELECT z.org_id
+         FROM organization z
+         WHERE z.org_type = 'ZONE'
+           AND z.is_active = TRUE
+           AND z.org_id = ANY($1::int[])
+           AND ${scopedZone.clause}
+       ),
+       zone_tree AS (
+         SELECT o.*
+         FROM organization o
+         JOIN selected_zones z ON z.org_id = o.org_id
+         UNION ALL
+         SELECT child.*
+         FROM organization child
+         JOIN zone_tree parent ON child.parent_org_id = parent.org_id
+       )
+       SELECT org_id
+       FROM zone_tree
+       WHERE org_type = 'WORKSHOP'
+         AND is_active = TRUE
+       ORDER BY org_code`,
+      [zoneIds, ...scopedZone.params]
+    );
+
+    if (result.rows.length === 0) {
+      throw createError(400, 'NO_WORKSHOPS_IN_ZONE', 'The selected zone has no active workshops available in your scope.');
+    }
+
+    return result.rows.map((row) => row.org_id);
+  }
+
+  if (workshopIds.length === 0) {
+    throw createError(400, 'TARGET_WORKSHOP_REQUIRED', 'Select at least one workshop before assigning this form.');
+  }
+
+  const result = await pool.query(
+    `SELECT o.org_id
+     FROM organization o
+     WHERE o.org_type = 'WORKSHOP'
+       AND o.is_active = TRUE
+       AND o.org_id = ANY($${scoped.nextParam}::int[])
+       AND ${scoped.clause}
+     ORDER BY o.org_code`,
+    [...scoped.params, workshopIds]
+  );
+
+  if (result.rows.length !== workshopIds.length) {
+    throw createError(400, 'INVALID_TARGET_WORKSHOP', 'One or more selected workshops are outside your scope or inactive.');
+  }
+
+  return result.rows.map((row) => row.org_id);
 }
 
 export async function addField(user, templateId, field) {
@@ -336,11 +490,7 @@ export async function assignTargets(user, templateId, payload) {
   if (!template) throw createError(404, 'TEMPLATE_NOT_FOUND', 'Template not found.');
   assertTemplateManageAccess(user, template);
 
-  const orgIds = Array.isArray(payload.target_org_ids)
-    ? payload.target_org_ids
-    : payload.target_org_id
-      ? [payload.target_org_id]
-      : [];
+  const orgIds = await resolveTemplateTargetOrgIds(user, payload);
 
   if (payload.replace_existing) {
     if (orgIds.length > 0) {

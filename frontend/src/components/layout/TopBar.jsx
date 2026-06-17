@@ -1,6 +1,5 @@
-import { useNavigate } from 'react-router-dom';
+import LogoutConfirmButton from '../auth/LogoutConfirmButton.jsx';
 import Badge from '../shared/Badge.jsx';
-import Button from '../shared/Button.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 
 /**
@@ -25,8 +24,7 @@ function getRoleTitle(roleLevel) {
  * @returns {JSX.Element}
  */
 function TopBar() {
-  const navigate = useNavigate();
-  const { logout, user } = useAuth();
+  const { user } = useAuth();
 
   return (
     <div className="topbar">
@@ -36,8 +34,7 @@ function TopBar() {
       </div>
       <div className="topbar-actions">
         <Badge label={`${user?.roleName || user?.roleLevel || 'WISE'} · ${user?.orgCode || 'ORG'}`} tone="default" />
-        <Button variant="secondary" onClick={() => navigate('/reports')}>Reports</Button>
-        <Button onClick={logout}>Logout</Button>
+        <LogoutConfirmButton />
       </div>
     </div>
   );

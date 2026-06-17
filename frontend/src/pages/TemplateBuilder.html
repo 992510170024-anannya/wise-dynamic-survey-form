@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Template Builder - WISE</title>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', 'Helvetica', sans-serif;
+            background-color: #fafafa;
+            color: #1a1a1a;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .header {
+            margin-bottom: 40px;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d0d0d0;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #1e88e5;
+            box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .field-list {
+            margin-bottom: 30px;
+        }
+
+        .field-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        .field-card.expanded {
+            border-color: #1e88e5;
+            border-left: 4px solid #1e88e5;
+        }
+
+        .field-card-header {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            background-color: #fafafa;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s;
+        }
+
+        .field-card.expanded .field-card-header {
+            background-color: white;
+        }
+
+        .field-card-header:hover {
+            background-color: #f5f5f5;
+        }
+
+        .drag-handle {
+            display: flex;
+            align-items: center;
+            cursor: grab;
+            color: #999;
+            margin-right: 12px;
+            font-size: 18px;
+        }
+
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .field-label-display {
+            flex: 1;
+            font-weight: 500;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .field-label-display.empty {
+            color: #999;
+            font-style: italic;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            padding: 4px 8px;
+            font-size: 18px;
+            transition: color 0.2s;
+        }
+
+        .delete-btn:hover {
+            color: #d32f2f;
+        }
+
+        .field-card-content {
+            display: none;
+            padding: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .field-card.expanded .field-card-content {
+            display: block;
+        }
+
+        .field-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .field-row.full {
+            grid-template-columns: 1fr;
+        }
+
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 48px;
+            height: 24px;
+            background-color: #d0d0d0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            border: none;
+            padding: 0;
+        }
+
+        .toggle-switch.active {
+            background-color: #1e88e5;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-color: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            left: 26px;
+        }
+
+        .options-section {
+            background-color: #f9f9f9;
+            padding: 16px;
+            border-radius: 6px;
+            margin-top: 16px;
+        }
+
+        .options-section h4 {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #333;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .option-item {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .option-item input {
+            flex: 1;
+        }
+
+        .option-remove-btn {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            padding: 8px;
+            font-size: 16px;
+            transition: color 0.2s;
+        }
+
+        .option-remove-btn:hover {
+            color: #d32f2f;
+        }
+
+        .add-option-btn {
+            width: 100%;
+            padding: 8px;
+            border: 1px dashed #d0d0d0;
+            border-radius: 4px;
+            background-color: white;
+            color: #1e88e5;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .add-option-btn:hover {
+            background-color: #f5f5f5;
+            border-color: #1e88e5;
+        }
+
+        .add-field-btn {
+            width: 100%;
+            padding: 12px;
+            border: 2px dashed #d0d0d0;
+            border-radius: 6px;
+            background-color: white;
+            color: #1e88e5;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            margin-bottom: 30px;
+        }
+
+        .add-field-btn:hover {
+            background-color: #f5f5f5;
+            border-color: #1e88e5;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        button {
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .btn-draft {
+            background-color: white;
+            border: 2px solid #d0d0d0;
+            color: #333;
+        }
+
+        .btn-draft:hover {
+            background-color: #f5f5f5;
+            border-color: #999;
+        }
+
+        .btn-publish {
+            background-color: #1e88e5;
+            color: white;
+        }
+
+        .btn-publish:hover {
+            background-color: #1565c0;
+        }
+
+        .error-message {
+            color: #d32f2f;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .success-message {
+            background-color: #4caf50;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .error-box {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+            border-left: 4px solid #d32f2f;
+        }
+
+        .error-box.show {
+            display: block;
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .sortable-ghost {
+            opacity: 0.5;
+            background-color: #e3f2fd;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 20px 12px;
+            }
+
+            .field-row {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Create Form Template</h1>
+            <p>Design a reusable form for railway workshops to fill out</p>
+        </div>
+
+        <div id="successMessage" class="success-message"></div>
+        <div id="errorBox" class="error-box"></div>
+
+        <div class="form-section">
+            <div class="form-group">
+                <label for="templateName">Template Name *</label>
+                <input 
+                    type="text" 
+                    id="templateName" 
+                    placeholder="e.g., Monthly Safety Checklist"
+                >
+                <div id="templateNameError" class="error-message"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="templateDesc">Description</label>
+                <textarea 
+                    id="templateDesc" 
+                    placeholder="Describe what this form is for..."
+                ></textarea>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <label style="display: block; font-weight: 600; margin-bottom: 16px;">Form Fields</label>
+            <div id="fieldList" class="field-list"></div>
+            <button class="add-field-btn" id="addFieldBtn">+ Add Field</button>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-draft" id="saveDraftBtn">Save as Draft</button>
+            <button class="btn-publish" id="savePublishBtn">Save & Publish</button>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let fields = [];
+        let nextFieldId = 1;
+
+        // DOM Elements
+        const fieldListEl = document.getElementById('fieldList');
+        const addFieldBtnEl = document.getElementById('addFieldBtn');
+        const saveDraftBtnEl = document.getElementById('saveDraftBtn');
+        const savePublishBtnEl = document.getElementById('savePublishBtn');
+        const templateNameEl = document.getElementById('templateName');
+        const templateDescEl = document.getElementById('templateDesc');
+        const successMessageEl = document.getElementById('successMessage');
+        const errorBoxEl = document.getElementById('errorBox');
+
+        // Utilities
+        function generateId() {
+            return `field_${nextFieldId++}`;
+        }
+
+        function showSuccess(message) {
+            successMessageEl.textContent = message;
+            successMessageEl.classList.add('show');
+            setTimeout(() => {
+                successMessageEl.classList.remove('show');
+            }, 3000);
+        }
+
+        function showError(message) {
+            errorBoxEl.textContent = message;
+            errorBoxEl.classList.add('show');
+            setTimeout(() => {
+                errorBoxEl.classList.remove('show');
+            }, 5000);
+        }
+
+        function clearError(elementId) {
+            const errorEl = document.getElementById(elementId);
+            if (errorEl) {
+                errorEl.textContent = '';
+            }
+        }
+
+        function getFieldTypeLabel(type) {
+            const labels = {
+                text: 'Text',
+                number: 'Number',
+                email: 'Email',
+                date: 'Date',
+                textarea: 'Text Area',
+                dropdown: 'Dropdown',
+                radio: 'Radio Buttons',
+                multiselect: 'Multi Select'
+            };
+            return labels[type] || type;
+        }
+
+        function needsOptions(fieldType) {
+            return ['dropdown', 'radio', 'multiselect'].includes(fieldType);
+        }
+
+        // Field Management
+        function createField() {
+            return {
+                id: generateId(),
+                label: '',
+                field_type: 'text',
+                is_required: false,
+                help_text: '',
+                options: []
+            };
+        }
+
+        function addField() {
+            fields.push(createField());
+            renderFields();
+        }
+
+        function deleteField(id) {
+            fields = fields.filter(f => f.id !== id);
+            renderFields();
+        }
+
+        function updateField(id, key, value) {
+            const field = fields.find(f => f.id === id);
+            if (field) {
+                field[key] = value;
+                if (key === 'field_type') {
+                    // Reset options if switching from options-based field
+                    if (!needsOptions(value)) {
+                        field.options = [];
+                    }
+                }
+                renderFields();
+            }
+        }
+
+        function addFieldOption(fieldId) {
+            const field = fields.find(f => f.id === fieldId);
+            if (field) {
+                field.options.push('');
+                renderFields();
+            }
+        }
+
+        function removeFieldOption(fieldId, optionIndex) {
+            const field = fields.find(f => f.id === fieldId);
+            if (field) {
+                field.options.splice(optionIndex, 1);
+                renderFields();
+            }
+        }
+
+        function updateFieldOption(fieldId, optionIndex, value) {
+            const field = fields.find(f => f.id === fieldId);
+            if (field && field.options) {
+                field.options[optionIndex] = value;
+            }
+        }
+
+        function toggleExpand(id) {
+            const card = document.getElementById(`field_${id}`);
+            if (card) {
+                card.classList.toggle('expanded');
+            }
+        }
+
+        // Rendering
+        function renderFields() {
+            fieldListEl.innerHTML = '';
+
+            if (fields.length === 0) {
+                return;
+            }
+
+            fields.forEach((field, index) => {
+                const card = createFieldCard(field);
+                fieldListEl.appendChild(card);
+            });
+
+            // Initialize Sortable
+            Sortable.create(fieldListEl, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                handle: '.drag-handle',
+                onEnd(evt) {
+                    const newOrder = Array.from(fieldListEl.children).map(el => {
+                        const id = el.id.replace('field_', '');
+                        return fields.find(f => f.id === id);
+                    });
+                    fields = newOrder;
+                }
+            });
+        }
+
+        function createFieldCard(field) {
+            const card = document.createElement('div');
+            card.id = `field_${field.id}`;
+            card.className = 'field-card';
+
+            const displayLabel = field.label || 'Untitled Field';
+            const labelClass = field.label ? '' : 'empty';
+
+            card.innerHTML = `
+                <div class="field-card-header">
+                    <div class="drag-handle">⋮⋮</div>
+                    <div class="field-label-display ${labelClass}">${escapeHtml(displayLabel)}</div>
+                    <button class="delete-btn" type="button" data-id="${field.id}">🗑</button>
+                </div>
+                <div class="field-card-content">
+                    <div class="field-row full">
+                        <div>
+                            <label>Field Label *</label>
+                            <input 
+                                type="text" 
+                                placeholder="Enter field label"
+                                value="${escapeHtml(field.label)}"
+                                data-id="${field.id}"
+                                class="field-label-input"
+                            >
+                            <div id="error_label_${field.id}" class="error-message"></div>
+                        </div>
+                    </div>
+
+                    <div class="field-row">
+                        <div>
+                            <label>Field Type</label>
+                            <select data-id="${field.id}" class="field-type-select">
+                                <option value="text" ${field.field_type === 'text' ? 'selected' : ''}>Text</option>
+                                <option value="number" ${field.field_type === 'number' ? 'selected' : ''}>Number</option>
+                                <option value="email" ${field.field_type === 'email' ? 'selected' : ''}>Email</option>
+                                <option value="date" ${field.field_type === 'date' ? 'selected' : ''}>Date</option>
+                                <option value="textarea" ${field.field_type === 'textarea' ? 'selected' : ''}>Text Area</option>
+                                <option value="dropdown" ${field.field_type === 'dropdown' ? 'selected' : ''}>Dropdown</option>
+                                <option value="radio" ${field.field_type === 'radio' ? 'selected' : ''}>Radio Buttons</option>
+                                <option value="multiselect" ${field.field_type === 'multiselect' ? 'selected' : ''}>Multi Select</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Required</label>
+                            <div class="toggle-group">
+                                <button 
+                                    type="button"
+                                    class="toggle-switch ${field.is_required ? 'active' : ''}" 
+                                    data-id="${field.id}"
+                                    data-type="is_required"
+                                ></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="field-row full">
+                        <div>
+                            <label>Help Text</label>
+                            <input 
+                                type="text" 
+                                placeholder="Optional helper text shown to user"
+                                value="${escapeHtml(field.help_text)}"
+                                data-id="${field.id}"
+                                class="field-help-input"
+                            >
+                        </div>
+                    </div>
+
+                    ${needsOptions(field.field_type) ? `
+                        <div class="options-section">
+                            <h4>Options</h4>
+                            <div id="options_${field.id}" class="field-options">
+                                ${field.options.map((option, idx) => `
+                                    <div class="option-item">
+                                        <input 
+                                            type="text" 
+                                            placeholder="Option text"
+                                            value="${escapeHtml(option)}"
+                                            data-field-id="${field.id}"
+                                            data-option-index="${idx}"
+                                            class="field-option-input"
+                                        >
+                                        <button 
+                                            type="button"
+                                            class="option-remove-btn" 
+                                            data-field-id="${field.id}"
+                                            data-option-index="${idx}"
+                                        >✕</button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <button 
+                                type="button"
+                                class="add-option-btn" 
+                                data-id="${field.id}"
+                            >+ Add Option</button>
+                            <div id="error_options_${field.id}" class="error-message"></div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            // Event handlers
+            card.querySelector('.field-card-header').addEventListener('click', () => {
+                toggleExpand(field.id);
+            });
+
+            card.querySelector('.delete-btn').addEventListener('click', () => {
+                deleteField(field.id);
+            });
+
+            card.querySelector('.field-label-input').addEventListener('input', (e) => {
+                updateField(field.id, 'label', e.target.value);
+                clearError(`error_label_${field.id}`);
+            });
+
+            card.querySelector('.field-type-select').addEventListener('change', (e) => {
+                updateField(field.id, 'field_type', e.target.value);
+            });
+
+            card.querySelector(`[data-type="is_required"]`).addEventListener('click', () => {
+                updateField(field.id, 'is_required', !field.is_required);
+            });
+
+            card.querySelector('.field-help-input').addEventListener('input', (e) => {
+                updateField(field.id, 'help_text', e.target.value);
+            });
+
+            // Options handlers
+            if (needsOptions(field.field_type)) {
+                const addOptionBtn = card.querySelector(`[data-id="${field.id}"].add-option-btn`);
+                if (addOptionBtn) {
+                    addOptionBtn.addEventListener('click', () => {
+                        addFieldOption(field.id);
+                    });
+                }
+
+                const optionInputs = card.querySelectorAll('.field-option-input');
+                optionInputs.forEach(input => {
+                    input.addEventListener('input', (e) => {
+                        const fieldId = e.target.dataset.fieldId;
+                        const optionIndex = parseInt(e.target.dataset.optionIndex);
+                        updateFieldOption(fieldId, optionIndex, e.target.value);
+                        clearError(`error_options_${fieldId}`);
+                    });
+                });
+
+                const removeOptionBtns = card.querySelectorAll('.option-remove-btn');
+                removeOptionBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const fieldId = btn.dataset.fieldId;
+                        const optionIndex = parseInt(btn.dataset.optionIndex);
+                        removeFieldOption(fieldId, optionIndex);
+                    });
+                });
+            }
+
+            return card;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Validation
+        function validateForm() {
+            const errors = {};
+
+            // Check template name
+            if (!templateNameEl.value.trim()) {
+                errors.templateName = 'Template name is required';
+            }
+
+            // Check fields
+            fields.forEach((field, idx) => {
+                if (!field.label.trim()) {
+                    errors[`field_${field.id}_label`] = 'Field label is required';
+                }
+
+                if (needsOptions(field.field_type)) {
+                    const validOptions = field.options.filter(opt => opt.trim());
+                    if (validOptions.length < 2) {
+                        errors[`field_${field.id}_options`] = 'At least 2 options required';
+                    }
+                }
+            });
+
+            // Display errors
+            document.getElementById('templateNameError').textContent = errors.templateName || '';
+
+            fields.forEach(field => {
+                const labelErrorEl = document.getElementById(`error_label_${field.id}`);
+                const optionErrorEl = document.getElementById(`error_options_${field.id}`);
+
+                if (labelErrorEl) {
+                    labelErrorEl.textContent = errors[`field_${field.id}_label`] || '';
+                }
+                if (optionErrorEl) {
+                    optionErrorEl.textContent = errors[`field_${field.id}_options`] || '';
+                }
+            });
+
+            return Object.keys(errors).length === 0;
+        }
+
+        // API
+        async function saveTemplate(status) {
+            if (!validateForm()) {
+                showError('Please fix the errors above before saving.');
+                return;
+            }
+
+            const templateData = {
+                template_name: templateNameEl.value.trim(),
+                description: templateDescEl.value.trim(),
+                status: status,
+                fields: fields.map((field, idx) => ({
+                    label: field.label,
+                    field_type: field.field_type,
+                    is_required: field.is_required,
+                    help_text: field.help_text,
+                    display_order: idx,
+                    options: field.options.filter(opt => opt.trim())
+                }))
+            };
+
+            try {
+                saveDraftBtnEl.disabled = true;
+                savePublishBtnEl.disabled = true;
+
+                const token = localStorage.getItem('wise_token');
+                const response = await fetch('/templates', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(templateData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || 'Failed to save template');
+                }
+
+                const result = await response.json();
+                const statusText = status === 'draft' ? 'Draft' : 'Published';
+                showSuccess(`Template saved as ${statusText}!`);
+
+                // Reset form
+                setTimeout(() => {
+                    templateNameEl.value = '';
+                    templateDescEl.value = '';
+                    fields = [];
+                    nextFieldId = 1;
+                    renderFields();
+                }, 1000);
+            } catch (error) {
+                showError(`Error: ${error.message}`);
+            } finally {
+                saveDraftBtnEl.disabled = false;
+                savePublishBtnEl.disabled = false;
+            }
+        }
+
+        // Event Listeners
+        addFieldBtnEl.addEventListener('click', addField);
+        saveDraftBtnEl.addEventListener('click', () => saveTemplate('draft'));
+        savePublishBtnEl.addEventListener('click', () => saveTemplate('published'));
+
+        // Initialize
+        renderFields();
+    </script>
+</body>
+</html>

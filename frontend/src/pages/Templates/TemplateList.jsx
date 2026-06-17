@@ -8,6 +8,7 @@ import EmptyState from '../../components/shared/EmptyState.jsx';
 import Table from '../../components/shared/Table.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { useRole } from '../../hooks/useRole.js';
+import TemplateBuilderModal from './TemplateBuilderModal.jsx';
 
 /**
  * Returns a badge tone for template statuses.
@@ -39,10 +40,15 @@ function TemplateList() {
   const { isNR, isWS } = useRole();
   const [templates, setTemplates] = useState([]);
   const [search, setSearch] = useState('');
+  const [isBuilderOpen, setIsBuilderOpen] = useState(false);
 
   useEffect(() => {
     api.get('/api/templates').then((response) => setTemplates(response.data.templates));
   }, [api]);
+
+  const handleTemplateCreated = () => {
+    api.get('/api/templates').then((response) => setTemplates(response.data.templates));
+  };
 
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -58,7 +64,12 @@ function TemplateList() {
       <PageHeader
         title={isNR ? 'Zonal Templates' : 'Templates'}
         subtitle={isNR ? 'Design, revise, and manage forms issued from the zone to subordinate workshops.' : 'Draft, publish, and track field-ready reporting forms across the railway network.'}
-        actions={!isWS ? <Link to="/templates/new"><Button>Create Template</Button></Link> : null}
+        actions={!isWS ? <Button onClick={() => setIsBuilderOpen((isOpen) => !isOpen)}>{isBuilderOpen ? 'Close Builder' : 'Create Template'}</Button> : null}
+      />
+      <TemplateBuilderModal
+        isOpen={isBuilderOpen}
+        onClose={() => setIsBuilderOpen(false)}
+        onSaved={handleTemplateCreated}
       />
       <div className="filter-toolbar card">
         <div className="filter-group grow">

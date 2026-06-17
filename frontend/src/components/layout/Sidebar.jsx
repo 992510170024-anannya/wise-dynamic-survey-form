@@ -1,16 +1,17 @@
 import { NavLink } from 'react-router-dom';
+import LogoutConfirmButton from '../auth/LogoutConfirmButton.jsx';
 import { useRole } from '../../hooks/useRole.js';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 
 function Sidebar() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { isRB, isNR, isWS } = useRole();
   const links = [
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/templates', label: isNR ? 'Zone Templates' : 'Templates', hidden: isWS },
     { to: '/forms', label: 'Assigned Forms', hidden: !isWS },
     { to: '/submissions', label: 'Submissions' },
-    { to: '/reports', label: isWS ? 'Response Reports' : 'Reports' },
+    { to: '/reports', label: 'Reports' },
     { to: '/audit', label: 'Audit Log', hidden: !isRB },
     { to: '/admin/orgs', label: isRB ? 'Workshops' : 'Workshop Directory', hidden: !isRB && !isNR },
     { to: '/admin/users', label: 'User Desk', hidden: !isRB },
@@ -42,7 +43,7 @@ function Sidebar() {
             <span>{user?.roleName || user?.roleLevel || 'Session'}</span>
           </div>
         </div>
-        <button type="button" className="sidebar-logout" onClick={logout}>Logout</button>
+        <LogoutConfirmButton className="sidebar-logout" useNativeButton />
       </div>
     </aside>
   );

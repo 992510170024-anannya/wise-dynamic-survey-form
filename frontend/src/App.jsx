@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import PrivateRoute from './components/auth/PrivateRoute.jsx';
 import RoleGuard from './components/auth/RoleGuard.jsx';
 import { useRole } from './hooks/useRole.js';
@@ -8,14 +8,18 @@ import OrgManager from './pages/Admin/OrgManager.jsx';
 import WorkshopCreate from './pages/Admin/WorkshopCreate.jsx';
 import UserManager from './pages/Admin/UserManager.jsx';
 import AuditLog from './pages/Admin/AuditLog.jsx';
-import ReportDashboard from './pages/Reports/ReportDashboard.jsx';
 import FormFiller from './pages/Submissions/FormFiller.jsx';
 import SubmissionDetail from './pages/Submissions/SubmissionDetail.jsx';
 import SubmissionList from './pages/Submissions/SubmissionList.jsx';
 import AssignedForms from './pages/Submissions/AssignedForms.jsx';
-import TemplateBuilder from './pages/Templates/TemplateBuilder.jsx';
+import ReportBuilder from './pages/Reports/ReportBuilder.jsx';
 import TemplateDetail from './pages/Templates/TemplateDetail.jsx';
 import TemplateList from './pages/Templates/TemplateList.jsx';
+
+function TemplateEditRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/templates/${id}`} replace />;
+}
 
 function App() {
   const { isRB, isWS } = useRole();
@@ -26,14 +30,14 @@ function App() {
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
       <Route path="/templates" element={<PrivateRoute><TemplateList /></PrivateRoute>} />
-      <Route path="/templates/new" element={<PrivateRoute><RoleGuard allow={['RB', 'NR']}><TemplateBuilder /></RoleGuard></PrivateRoute>} />
+      <Route path="/templates/new" element={<PrivateRoute><RoleGuard allow={['RB', 'NR']}><Navigate to="/templates" replace /></RoleGuard></PrivateRoute>} />
       <Route path="/templates/:id" element={<PrivateRoute><TemplateDetail /></PrivateRoute>} />
-      <Route path="/templates/:id/edit" element={<PrivateRoute><RoleGuard allow={['RB', 'NR']}><TemplateBuilder editMode /></RoleGuard></PrivateRoute>} />
+      <Route path="/templates/:id/edit" element={<PrivateRoute><RoleGuard allow={['RB', 'NR']}><TemplateEditRedirect /></RoleGuard></PrivateRoute>} />
       <Route path="/forms" element={<PrivateRoute><RoleGuard allow="WS"><AssignedForms /></RoleGuard></PrivateRoute>} />
       <Route path="/forms/:templateId/fill" element={<PrivateRoute><RoleGuard allow="WS"><FormFiller /></RoleGuard></PrivateRoute>} />
       <Route path="/submissions" element={<PrivateRoute><SubmissionList /></PrivateRoute>} />
       <Route path="/submissions/:id" element={<PrivateRoute><SubmissionDetail /></PrivateRoute>} />
-      <Route path="/reports" element={<PrivateRoute><ReportDashboard /></PrivateRoute>} />
+      <Route path="/reports" element={<PrivateRoute><ReportBuilder /></PrivateRoute>} />
       <Route path="/audit" element={<PrivateRoute><RoleGuard allow="RB"><AuditLog /></RoleGuard></PrivateRoute>} />
       <Route path="/admin/orgs" element={<PrivateRoute><RoleGuard allow={['RB', 'NR']}><OrgManager /></RoleGuard></PrivateRoute>} />
       <Route path="/admin/orgs/new-workshop" element={<PrivateRoute><RoleGuard allow="RB"><WorkshopCreate /></RoleGuard></PrivateRoute>} />

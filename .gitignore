@@ -6,3 +6,5 @@ logfile
 *.log
 dist/
 coverage/
+backend/node_modules/
+backend/.env

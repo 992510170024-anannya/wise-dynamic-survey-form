@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import AppLayout from '../../components/layout/AppLayout.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import Badge from '../../components/shared/Badge.jsx';
 import Button from '../../components/shared/Button.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { useRole } from '../../hooks/useRole.js';
+import TemplateAssignModal from './TemplateAssignModal.jsx';
+import TemplateBuilderModal from './TemplateBuilderModal.jsx';
 
 /**
  * Returns a badge tone for template status.
@@ -37,9 +39,15 @@ function TemplateDetail() {
   const { isWS } = useRole();
   const { id } = useParams();
   const [template, setTemplate] = useState(null);
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [isAssignOpen, setIsAssignOpen] = useState(false);
+
+  const loadTemplate = () => {
+    api.get(`/api/templates/${id}`).then((response) => setTemplate(response.data.template));
+  };
 
   useEffect(() => {
-    api.get(`/api/templates/${id}`).then((response) => setTemplate(response.data.template));
+    loadTemplate();
   }, [api, id]);
 
   return (
@@ -47,10 +55,34 @@ function TemplateDetail() {
       <PageHeader
         title={template?.template_name || 'Template Detail'}
         subtitle={template?.description || 'Review the full field structure, assigned workshops, and publishing state.'}
-        actions={!isWS && template ? <Link to={`/templates/${template.template_id}/edit`}><Button>Edit Template</Button></Link> : null}
+        actions={
+          !isWS && template ? (
+            <div style={{ display: 'flex', gap: '10px' }}>
+              {template.status === 'PUBLISHED' && (
+                <Button onClick={() => setIsAssignOpen(true)}>Assign</Button>
+              )}
+              <Button onClick={() => setIsEditorOpen((isOpen) => !isOpen)}>
+                {isEditorOpen ? 'Close Editor' : 'Edit Template'}
+              </Button>
+            </div>
+          ) : null
+        }
       />
       {template ? (
         <>
+          <TemplateBuilderModal
+            isOpen={isEditorOpen}
+            onClose={() => setIsEditorOpen(false)}
+            onSaved={loadTemplate}
+            template={template}
+            mode="edit"
+          />
+          <TemplateAssignModal
+            isOpen={isAssignOpen}
+            onClose={() => setIsAssignOpen(false)}
+            onSaved={() => { setIsAssignOpen(false); loadTemplate(); }}
+            template={template}
+          />
           <div className="card">
             <div className="card-heading">
               <div>

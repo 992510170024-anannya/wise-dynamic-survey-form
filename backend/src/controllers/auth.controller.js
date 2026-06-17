@@ -31,6 +31,7 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 export const refresh = asyncHandler(async (req, res) => {
+  req.skipAudit = true;
   const refreshToken = req.cookies[AUTH_CONFIG.REFRESH_COOKIE_NAME];
 
   if (!refreshToken) {

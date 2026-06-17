@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import AppLayout from '../components/layout/AppLayout.jsx';
@@ -9,6 +9,7 @@ import EmptyState from '../components/shared/EmptyState.jsx';
 import Table from '../components/shared/Table.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useRole } from '../hooks/useRole.js';
+import TemplateBuilderModal from './Templates/TemplateBuilderModal.jsx';
 
 const STATUS_COLORS = ['#C8102E', '#1B6B3A', '#F5A623'];
 
@@ -46,18 +47,23 @@ function Dashboard() {
   const [orgs, setOrgs] = useState([]);
   const [assignedForms, setAssignedForms] = useState([]);
   const [byOrg, setByOrg] = useState([]);
+  const [isBuilderOpen, setIsBuilderOpen] = useState(false);
 
-  useEffect(() => {
-    api.get('/api/dashboard/summary').then((response) => setSummary(response.data.data));
+  const refreshDashboardTemplates = useCallback(() => {
     api.get('/api/templates').then((response) => setTemplates(response.data.templates));
     api.get('/api/submissions').then((response) => setSubmissions(response.data.submissions));
+    api.get('/api/dashboard/summary').then((response) => setSummary(response.data.data));
+  }, [api]);
+
+  useEffect(() => {
+    refreshDashboardTemplates();
     api.get('/api/orgs').then((response) => setOrgs(response.data.orgs));
     api.get('/api/dashboard/submissions-by-org').then((response) => setByOrg(response.data.data));
 
     if (isWS) {
       api.get('/api/submissions/assigned').then((response) => setAssignedForms(response.data.templates));
     }
-  }, [api, isWS]);
+  }, [api, isWS, refreshDashboardTemplates]);
 
   const publishedTemplates = templates.filter((template) => template.status === 'PUBLISHED').length;
   const reviewedSubmissions = submissions.filter((submission) => submission.status === 'REVIEWED').length;
@@ -79,10 +85,15 @@ function Dashboard() {
         }
         actions={(
           <>
-            {!isWS ? <Link to="/templates/new"><Button>Create Template</Button></Link> : null}
+            {!isWS ? <Button onClick={() => setIsBuilderOpen((isOpen) => !isOpen)}>{isBuilderOpen ? 'Close Builder' : 'Create Template'}</Button> : null}
             {isWS ? <Link to="/forms"><Button>Open Assigned Forms</Button></Link> : null}
           </>
         )}
+      />
+      <TemplateBuilderModal
+        isOpen={isBuilderOpen}
+        onClose={() => setIsBuilderOpen(false)}
+        onSaved={refreshDashboardTemplates}
       />
 
       <section className="hero-card card">
@@ -130,7 +141,6 @@ function Dashboard() {
                 <h3>Submission Per Workshop</h3>
                 <p>Current scoped filings by workshop.</p>
               </div>
-              <Link to="/reports" className="inline-link">Detailed reports</Link>
             </div>
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={byOrg}>
