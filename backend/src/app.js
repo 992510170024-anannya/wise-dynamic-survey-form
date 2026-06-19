@@ -8,11 +8,10 @@ import dashboardRoutes from './routes/dashboard.routes.js';
 import orgRoutes from './routes/org.routes.js';
 import submissionRoutes from './routes/submission.routes.js';
 import templateRoutes from './routes/template.routes.js';
-import userRoutes from './routes/users.routes.js';
 import { requireAuth } from './middleware/auth.js';
 import { auditLogger } from './middleware/auditLogger.js';
 import logger from './utils/logger.js';
-
+import reportRoutes from "./routes/report.routes.js";
 dotenv.config();
 
 const app = express();
@@ -42,7 +41,7 @@ app.use(
 app.use(express.json({ limit: '5mb' }));
 app.use(cookieParser());
 app.use(auditLogger);
-
+app.use(express.json());
 app.get('/', (_req, res) => {
   res.json({ data: { message: 'WISE Backend Running' } });
 });
@@ -61,7 +60,6 @@ app.use('/templates', requireAuth, templateRoutes);
 app.use('/submissions', requireAuth, submissionRoutes);
 app.use('/dashboard', requireAuth, dashboardRoutes);
 app.use('/audit', requireAuth, auditRoutes);
-app.use('/users', requireAuth, userRoutes);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/orgs', requireAuth, orgRoutes);
@@ -70,8 +68,7 @@ app.use('/api/submissions', requireAuth, submissionRoutes);
 app.use('/api/dashboard', requireAuth, dashboardRoutes);
 app.use('/api/audit', requireAuth, auditRoutes);
 app.use('/api/audit-log', requireAuth, auditRoutes);
-app.use('/api/users', requireAuth, userRoutes);
-
+app.use('/api/reports', reportRoutes);
 app.use((req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'The requested endpoint was not found.' } });
 });
