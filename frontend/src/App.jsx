@@ -1,3 +1,4 @@
+import ChangePassword from "./pages/ChangePassword";
 import { Navigate, Route, Routes } from 'react-router-dom';
 import PrivateRoute from './components/auth/PrivateRoute.jsx';
 import RoleGuard from './components/auth/RoleGuard.jsx';
@@ -24,6 +25,14 @@ function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route
+  path="/force-change-password"
+  element={
+    <PrivateRoute>
+      <ChangePassword />
+    </PrivateRoute>
+  }
+/>
       <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
       <Route path="/templates" element={<PrivateRoute><TemplateList /></PrivateRoute>} />
       <Route path="/templates/new" element={<PrivateRoute><RoleGuard allow={['RB', 'NR']}><TemplateBuilder /></RoleGuard></PrivateRoute>} />

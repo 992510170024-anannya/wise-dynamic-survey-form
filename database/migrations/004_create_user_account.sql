@@ -4,6 +4,9 @@ CREATE TABLE IF NOT EXISTS user_account (
     full_name VARCHAR(150) NOT NULL,
     email VARCHAR(255) UNIQUE,
     password_hash TEXT NOT NULL,
+
+    must_change_password BOOLEAN NOT NULL DEFAULT TRUE,
+
     org_id INT NOT NULL,
     role_id INT NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,

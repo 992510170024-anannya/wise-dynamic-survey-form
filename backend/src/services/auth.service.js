@@ -55,6 +55,7 @@ export function buildAuthPayload(user) {
     username: user.username,
     fullName: user.full_name,
     email: user.email,
+    mustChangePassword: user.must_change_password,
   };
 }
 
@@ -71,6 +72,7 @@ export function buildUserResponse(payload) {
     roleName: payload.roleName,
     roleLevel: payload.roleLevel,
     orgType: payload.orgType,
+    mustChangePassword:payload.mustChangePassword,
   };
 }
 

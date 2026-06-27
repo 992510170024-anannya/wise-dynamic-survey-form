@@ -1,3 +1,6 @@
+//import { requireAuth, requireRole } from '../middleware/auth.js';
+
+//import bcrypt from 'bcrypt';
 import express from 'express';
 import { ROLE_LEVELS } from '../config/constants.js';
 import pool from '../config/db.js';
@@ -70,4 +73,5 @@ router.get(
   })
 );
 
+   
 export default router;

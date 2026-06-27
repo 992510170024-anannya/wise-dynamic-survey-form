@@ -23,9 +23,13 @@ function Login() {
     setError('');
 
     try {
-      await login(form);
+      const user = await login(form);
+
+    if (user.mustChangePassword) {
+      navigate('/force-change-password');
+    } else {
       navigate('/');
-    } catch (requestError) {
+    } }catch (requestError) {
       setError(requestError.response?.data?.error?.message || 'Unable to sign in.');
     }
   }
