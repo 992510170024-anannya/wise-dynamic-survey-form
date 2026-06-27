@@ -68,7 +68,7 @@ app.use('/api/submissions', requireAuth, submissionRoutes);
 app.use('/api/dashboard', requireAuth, dashboardRoutes);
 app.use('/api/audit', requireAuth, auditRoutes);
 app.use('/api/audit-log', requireAuth, auditRoutes);
-app.use('/api/reports', reportRoutes);
+app.use('/api/reports', requireAuth, reportRoutes);
 app.use((req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'The requested endpoint was not found.' } });
 });

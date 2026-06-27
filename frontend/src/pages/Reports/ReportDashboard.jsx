@@ -1,140 +1,312 @@
-import { useEffect, useState } from "react";
-import AppLayout from "../../components/layout/AppLayout.jsx";
-import PageHeader from "../../components/layout/PageHeader.jsx";
-import {
-  getTemplates,
-  getTemplateFields,
-  generateReport,
-  getTemplateWorkshops,
-} from "../../api/reportapi";
+import { useEffect, useMemo, useState } from 'react';
+import AppLayout from '../../components/layout/AppLayout.jsx';
+import PageHeader from '../../components/layout/PageHeader.jsx';
+import Button from '../../components/shared/Button.jsx';
+import EmptyState from '../../components/shared/EmptyState.jsx';
+import Table from '../../components/shared/Table.jsx';
+import { reportApi } from '../../api/reportapi.js';
+import { useAuth } from '../../contexts/AuthContext.jsx';
 
-export default function ReportDashboard() {
-  const [fields, setFields] = useState([]);
-  const [reportData, setReportData] = useState([]);
-  const [selectedFields, setSelectedFields] = useState([]);
+const STATUS_OPTIONS = ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED'];
+
+function getErrorMessage(error, fallback) {
+  return error.response?.data?.error?.message
+    || error.response?.data?.message
+    || error.message
+    || fallback;
+}
+
+function formatReportValue(value, key) {
+  if (value === undefined || value === null || value === '') {
+    return '-';
+  }
+
+  if (key === 'submitted_at') {
+    return new Date(value).toLocaleString();
+  }
+
+  if (value === true || value === 'true') {
+    return 'Yes';
+  }
+
+  if (value === false || value === 'false') {
+    return 'No';
+  }
+
+  return String(value);
+}
+
+function escapeCsvValue(value) {
+  const text = value === undefined || value === null ? '' : String(value);
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function cleanFilters(filters) {
+  return Object.fromEntries(
+    Object.entries(filters).filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== '')
+  );
+}
+
+function ReportDashboard() {
+  const { api } = useAuth();
+  const reports = useMemo(() => reportApi(api), [api]);
   const [templates, setTemplates] = useState([]);
-  const [templateId, setTemplateId] = useState("");
+  const [templateId, setTemplateId] = useState('');
+  const [fields, setFields] = useState([]);
+  const [selectedFields, setSelectedFields] = useState([]);
   const [filters, setFilters] = useState({});
-
   const [workshops, setWorkshops] = useState([]);
-  const [selectedWorkshop, setSelectedWorkshop] = useState("");
+  const [selectedWorkshop, setSelectedWorkshop] = useState('');
+  const [periodMonth, setPeriodMonth] = useState('');
+  const [periodYear, setPeriodYear] = useState('');
+  const [status, setStatus] = useState('');
+  const [columns, setColumns] = useState([]);
+  const [reportRows, setReportRows] = useState([]);
+  const [loading, setLoading] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
+    let active = true;
+
+    async function loadTemplates() {
+      setLoading('templates');
+      setError('');
+
+      try {
+        const nextTemplates = await reports.listTemplates();
+        if (active) {
+          setTemplates(nextTemplates);
+        }
+      } catch (requestError) {
+        if (active) {
+          setError(getErrorMessage(requestError, 'Unable to load report templates.'));
+        }
+      } finally {
+        if (active) {
+          setLoading('');
+        }
+      }
+    }
+
     loadTemplates();
-  }, []);
 
-  const loadTemplates = async () => {
-    try {
-      const data = await getTemplates();
-      setTemplates(data || []);
-    } catch (error) {
-      console.error(error);
-    }
-  };
+    return () => {
+      active = false;
+    };
+  }, [reports]);
 
-  const loadWorkshops = async (templateId) => {
+  useEffect(() => {
+    let active = true;
+
     if (!templateId) {
+      setFields([]);
+      setSelectedFields([]);
+      setFilters({});
       setWorkshops([]);
+      setSelectedWorkshop('');
+      setColumns([]);
+      setReportRows([]);
+      return () => {
+        active = false;
+      };
+    }
+
+    async function loadTemplateConfig() {
+      setLoading('template');
+      setError('');
+      setFields([]);
+      setSelectedFields([]);
+      setFilters({});
+      setWorkshops([]);
+      setSelectedWorkshop('');
+      setColumns([]);
+      setReportRows([]);
+
+      try {
+        const [nextFields, nextWorkshops] = await Promise.all([
+          reports.getTemplateFields(templateId),
+          reports.getTemplateWorkshops(templateId),
+        ]);
+
+        if (active) {
+          setFields(nextFields);
+          setSelectedFields(nextFields.map((field) => field.field_key));
+          setWorkshops(nextWorkshops);
+        }
+      } catch (requestError) {
+        if (active) {
+          setError(getErrorMessage(requestError, 'Unable to load report fields.'));
+        }
+      } finally {
+        if (active) {
+          setLoading('');
+        }
+      }
+    }
+
+    loadTemplateConfig();
+
+    return () => {
+      active = false;
+    };
+  }, [reports, templateId]);
+
+  const tableColumns = useMemo(
+    () => columns.map((column) => ({
+      key: column.key,
+      label: column.label,
+      render: (row) => formatReportValue(row[column.key], column.key),
+    })),
+    [columns]
+  );
+
+  function updateFilter(fieldKey, value) {
+    setFilters((current) => ({
+      ...current,
+      [fieldKey]: value,
+    }));
+  }
+
+  function toggleField(fieldKey, checked) {
+    setSelectedFields((current) => (
+      checked
+        ? [...new Set([...current, fieldKey])]
+        : current.filter((key) => key !== fieldKey)
+    ));
+  }
+
+  async function generateReport() {
+    if (!templateId) {
+      setError('Please select a template.');
       return;
     }
+
+    if (fields.length > 0 && selectedFields.length === 0) {
+      setError('Please select at least one field.');
+      return;
+    }
+
+    setLoading('report');
+    setError('');
 
     try {
-      const data = await getTemplateWorkshops(templateId);
-      setWorkshops(data || []);
-    } catch (error) {
-      console.error(error);
+      const response = await reports.generate({
+        templateId,
+        fields: selectedFields,
+        filters: cleanFilters(filters),
+        workshopId: selectedWorkshop,
+        periodMonth,
+        periodYear,
+        status,
+      });
+
+      setColumns(response.columns || []);
+      setReportRows(response.rows || response.data || []);
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, 'Unable to generate report.'));
+      setColumns([]);
+      setReportRows([]);
+    } finally {
+      setLoading('');
     }
-  };
+  }
 
-  const loadFields = async () => {
-    if (!templateId) return alert("Please select template");
-
-    const data = await getTemplateFields(templateId);
-    setFields(Array.isArray(data) ? data : data?.fields || []);
-  };
-
-  const loadReport = async () => {
-    if (!templateId) return alert("Please select template");
-
-    const data = await generateReport(
-      templateId,
-      selectedFields,
-      filters,
-      selectedWorkshop
-    );
-
-    setReportData(
-      Array.isArray(data) ? data : data?.data || []
-    );
-};
- const downloadCSV = () => {
-    if (reportData.length === 0) {
-      alert("No report data available");
+  function downloadCSV() {
+    if (reportRows.length === 0 || columns.length === 0) {
+      setError('No report data available to download.');
       return;
     }
-
-    const headers = Object.keys(reportData[0]);
 
     const csvRows = [
-      headers.join(","),
-      ...reportData.map((row) =>
-        headers
-          .map((header) => `"${row[header] ?? ""}"`)
-          .join(",")
-      ),
+      columns.map((column) => escapeCsvValue(column.label)).join(','),
+      ...reportRows.map((row) => columns
+        .map((column) => {
+          const value = column.key === 'submitted_at'
+            ? formatReportValue(row[column.key], column.key).replace(/^-$/, '')
+            : row[column.key];
+          return escapeCsvValue(value);
+        })
+        .join(',')),
     ];
-
-    const csvContent = csvRows.join("\n");
-
-    const blob = new Blob([csvContent], {
-      type: "text/csv;charset=utf-8;",
-    });
-
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
 
-    const link = document.createElement("a");
     link.href = url;
-    link.download = `WISE_Report_${Date.now()}.csv`;
+    link.download = `WISE_Report_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
-
     window.URL.revokeObjectURL(url);
-};
+  }
+
+  function renderFieldFilter(field) {
+    if (['select', 'radio', 'multi_select'].includes(field.field_type)) {
+      return (
+        <select
+          value={filters[field.field_key] || ''}
+          onChange={(event) => updateFilter(field.field_key, event.target.value)}
+        >
+          <option value="">All</option>
+          {(field.options || []).map((option) => (
+            <option key={option.option_id} value={option.option_value}>
+              {option.option_label}
+            </option>
+          ))}
+        </select>
+      );
+    }
+
+    if (field.field_type === 'checkbox') {
+      return (
+        <select
+          value={filters[field.field_key] || ''}
+          onChange={(event) => updateFilter(field.field_key, event.target.value)}
+        >
+          <option value="">All</option>
+          <option value="true">Checked</option>
+          <option value="false">Unchecked</option>
+        </select>
+      );
+    }
+
+    return (
+      <input
+        type={field.field_type === 'number' || field.field_type === 'date' ? field.field_type : 'text'}
+        value={filters[field.field_key] || ''}
+        onChange={(event) => updateFilter(field.field_key, event.target.value)}
+      />
+    );
+  }
+
+  const allFieldsSelected = fields.length > 0 && selectedFields.length === fields.length;
+  const busy = Boolean(loading);
+
   return (
     <AppLayout>
       <PageHeader
-        title="WISE Report Dashboard"
-        subtitle="Generate and analyze reports"
+        title="Reports"
+        subtitle="Generate scoped reports from submitted workshop data."
+        actions={(
+          <Button variant="secondary" onClick={downloadCSV} disabled={reportRows.length === 0}>
+            Download CSV
+          </Button>
+        )}
       />
 
-      <div className="card report-card">
+      {error ? <div className="summary-card report-error">{error}</div> : null}
+
+      <div className="card report-card report-controls">
         <div className="filter-toolbar">
           <div className="filter-group grow">
-            <label>Select Template</label>
-
+            <label htmlFor="report-template">Template</label>
             <select
+              id="report-template"
               value={templateId}
-              onChange={(e) => {
-                const newTemplateId = e.target.value;
-
-                setTemplateId(newTemplateId);
-
-                // Clear previous template data
-                setFields([]);
-                setSelectedFields([]);
-                setFilters({});
-                setReportData([]);
-                setSelectedWorkshop("");
-
-                loadWorkshops(newTemplateId);
-              }}
+              onChange={(event) => setTemplateId(event.target.value)}
+              disabled={busy}
             >
               <option value="">Select Template</option>
-
               {templates.map((template) => (
-                <option
-                  key={template.template_id}
-                  value={template.template_id}
-                >
+                <option key={template.template_id} value={template.template_id}>
                   {template.template_name}
                 </option>
               ))}
@@ -142,157 +314,141 @@ export default function ReportDashboard() {
           </div>
 
           <div className="filter-group grow">
-            <label>Select Workshop</label>
-
+            <label htmlFor="report-workshop">Workshop</label>
             <select
+              id="report-workshop"
               value={selectedWorkshop}
-              onChange={(e) => setSelectedWorkshop(e.target.value)}
+              onChange={(event) => setSelectedWorkshop(event.target.value)}
+              disabled={!templateId || busy}
             >
               <option value="">All Workshops</option>
-
               {workshops.map((workshop) => (
-                <option
-                  key={workshop.org_id}
-                  value={workshop.org_id}
-                >
-                  {workshop.org_desc}
+                <option key={workshop.org_id} value={workshop.org_id}>
+                  {workshop.org_code} - {workshop.org_desc}
                 </option>
               ))}
             </select>
           </div>
 
-          <button
-            className="button button-secondary"
-            onClick={loadFields}
-          >
-            Load Fields
-          </button>
-
-          <button
-            className="button button-primary"
-            onClick={loadReport}
-          >
-            Generate Report
-          </button>
-                    <button
-            className="button button-secondary"
-            onClick={downloadCSV}
-          >
-            Download Report
-          </button>
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: "24px",
-          alignItems: "start",
-        }}
-      >
-        <div className="card report-card">
-          <h3>Available Fields</h3>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-            }}
-          >
-            {fields.map((field) => (
-              <label
-                key={field.field_id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "10px",
-                  cursor: "pointer",
-                }}
-              >
-                <input
-                  type="checkbox"
-                  style={{
-                    width: "18px",
-                    height: "18px",
-                    margin: 0,
-                    flexShrink: 0,
-                  }}
-                  checked={selectedFields.includes(field.field_key)}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      setSelectedFields((prev) => [
-                        ...prev,
-                        field.field_key,
-                      ]);
-                    } else {
-                      setSelectedFields((prev) =>
-                        prev.filter(
-                          (f) => f !== field.field_key
-                        )
-                      );
-                    }
-                  }}
-                />
-                <span>{field.field_label}</span>
-              </label>
-            ))}
+          <div className="filter-group compact">
+            <label htmlFor="report-month">Month</label>
+            <input
+              id="report-month"
+              type="number"
+              min="1"
+              max="12"
+              value={periodMonth}
+              onChange={(event) => setPeriodMonth(event.target.value)}
+              disabled={busy}
+            />
           </div>
-        </div>
 
-        <div className="card report-card">
-          <h3>Filters</h3>
-
-          <div style={{ display: "grid", gap: "12px" }}>
-            {fields.map((field) => (
-              <div key={field.field_id}>
-                <label>{field.field_label}</label>
-                <input
-                  type="text"
-                  value={filters[field.field_key] || ""}
-                  onChange={(e) =>
-                    setFilters({
-                      ...filters,
-                      [field.field_key]: e.target.value,
-                    })
-                  }
-                />
-              </div>
-            ))}
+          <div className="filter-group compact">
+            <label htmlFor="report-year">Year</label>
+            <input
+              id="report-year"
+              type="number"
+              min="2000"
+              max="2100"
+              value={periodYear}
+              onChange={(event) => setPeriodYear(event.target.value)}
+              disabled={busy}
+            />
           </div>
-        </div>
-      </div>
 
-      <div className="card report-card table-card">
-        <h3>Report Data</h3>
-        {reportData.length > 0 ? (
-          <table>
-            <thead>
-              <tr>
-                {Object.keys(reportData[0]).map((key) => (
-                  <th key={key}>
-  {key === "workshop_name"
-    ? "Workshop Name"
-    : key}
-</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {reportData.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(row).map((key) => (
-                    <td key={key}>{row[key]}</td>
-                  ))}
-                </tr>
+          <div className="filter-group">
+            <label htmlFor="report-status">Status</label>
+            <select
+              id="report-status"
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+              disabled={busy}
+            >
+              <option value="">All</option>
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option} value={option}>{option}</option>
               ))}
-            </tbody>
-          </table>
-        ) : (
-          <p>No data found.</p>
-        )}
+            </select>
+          </div>
+
+          <Button onClick={generateReport} disabled={!templateId || busy}>
+            {loading === 'report' ? 'Generating...' : 'Generate'}
+          </Button>
+        </div>
       </div>
+
+      <div className="report-two-column">
+        <div className="card report-card">
+          <div className="card-heading">
+            <div>
+              <h3>Field Columns</h3>
+              <p>{selectedFields.length} selected</p>
+            </div>
+            <Button
+              variant="ghost"
+              onClick={() => setSelectedFields(allFieldsSelected ? [] : fields.map((field) => field.field_key))}
+              disabled={fields.length === 0 || busy}
+            >
+              {allFieldsSelected ? 'Clear' : 'All'}
+            </Button>
+          </div>
+
+          {fields.length > 0 ? (
+            <div className="report-field-list">
+              {fields.map((field) => (
+                <label key={field.field_id} className="checkbox-row report-field-option">
+                  <input
+                    type="checkbox"
+                    checked={selectedFields.includes(field.field_key)}
+                    onChange={(event) => toggleField(field.field_key, event.target.checked)}
+                    disabled={busy}
+                  />
+                  <span>{field.field_label}</span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p className="report-panel-empty">{loading === 'template' ? 'Loading fields...' : 'Select a template.'}</p>
+          )}
+        </div>
+
+        <div className="card report-card">
+          <div className="card-heading">
+            <div>
+              <h3>Field Filters</h3>
+              <p>{Object.keys(cleanFilters(filters)).length} active</p>
+            </div>
+            <Button variant="ghost" onClick={() => setFilters({})} disabled={Object.keys(cleanFilters(filters)).length === 0 || busy}>
+              Clear
+            </Button>
+          </div>
+
+          {fields.length > 0 ? (
+            <div className="report-filter-list">
+              {fields.map((field) => (
+                <label key={field.field_id}>
+                  {field.field_label}
+                  {renderFieldFilter(field)}
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p className="report-panel-empty">{loading === 'template' ? 'Loading filters...' : 'Select a template.'}</p>
+          )}
+        </div>
+      </div>
+
+      {reportRows.length > 0 ? (
+        <Table
+          columns={tableColumns}
+          rows={reportRows}
+          emptyState={<EmptyState title="No report data" message="No submissions match the selected report filters." />}
+        />
+      ) : (
+        <EmptyState title="No report data" message="No submissions match the selected report filters." />
+      )}
     </AppLayout>
   );
 }
+
+export default ReportDashboard;

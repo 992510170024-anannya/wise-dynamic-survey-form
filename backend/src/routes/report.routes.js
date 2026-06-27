@@ -5,7 +5,7 @@ import {
   getTemplates,
   getTemplateWorkshops
 } from "../services/report.service.js";
-console.log("REPORT ROUTES LOADED");
+
 const router = express.Router();
 
 /*
@@ -37,4 +37,3 @@ router.post(
 );
 
 export default router;
-
