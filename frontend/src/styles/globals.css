@@ -300,6 +300,7 @@ p { margin: 0; color: var(--text-secondary); }
 .filter-group { display: grid; gap: 0.35rem; min-width: 180px; }
 .filter-group label { font-size: 0.9rem; }
 .filter-group.grow { flex: 1; }
+.filter-group.compact { min-width: 120px; }
 
 .card-heading {
   display: flex;
@@ -335,6 +336,42 @@ p { margin: 0; color: var(--text-secondary); }
     linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(247, 249, 252, 0.96)),
     radial-gradient(circle at top right, rgba(27, 107, 58, 0.04), transparent 36%);
   box-shadow: 0 18px 34px rgba(19, 34, 69, 0.06);
+}
+.report-controls .filter-toolbar { margin-bottom: 0; }
+.report-two-column {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.85fr) minmax(340px, 1.15fr);
+  gap: 1rem;
+  align-items: start;
+  margin: 1rem 0;
+}
+.report-field-list,
+.report-filter-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.report-filter-list {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.report-field-option {
+  min-height: 44px;
+  padding: 0.72rem 0.82rem;
+  border: 1px solid rgba(26, 26, 46, 0.07);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.report-field-option span {
+  color: var(--loco-dark);
+  font-weight: 600;
+}
+.report-panel-empty {
+  padding: 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.report-error {
+  margin-bottom: 1rem;
+  border-left-color: var(--loco-accent);
 }
 
 .workshop-directory,
@@ -1061,6 +1098,7 @@ tbody tr:hover { background: rgba(200, 16, 46, 0.04); }
   .page-header,
   .topbar,
   .filter-toolbar { flex-direction: column; align-items: stretch; }
+  .report-two-column { grid-template-columns: 1fr; }
   .portal-header-top,
   .portal-login-main,
   .portal-login-footer {

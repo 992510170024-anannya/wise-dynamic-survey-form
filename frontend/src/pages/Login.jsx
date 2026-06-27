@@ -113,7 +113,7 @@ function Login() {
 
           <div className="portal-demo-strip">
             <strong>Demo access</strong>
-            <span className="mono">demo_admin / password123</span>
+            <span className="mono">rb_admin / Admin@123</span>
           </div>
         </section>
       </main>
