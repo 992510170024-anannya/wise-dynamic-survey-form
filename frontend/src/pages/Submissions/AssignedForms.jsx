@@ -6,6 +6,7 @@ import Button from '../../components/shared/Button.jsx';
 import EmptyState from '../../components/shared/EmptyState.jsx';
 import Table from '../../components/shared/Table.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 
 /**
  * Lists assigned workshop forms for the current reporting period.
@@ -13,6 +14,7 @@ import { useAuth } from '../../contexts/AuthContext.jsx';
  */
 function AssignedForms() {
   const { api, user } = useAuth();
+  const { t } = useLanguage();
   const [periodMonth, setPeriodMonth] = useState(new Date().getMonth() + 1);
   const [periodYear, setPeriodYear] = useState(new Date().getFullYear());
   const [templates, setTemplates] = useState([]);
@@ -24,12 +26,18 @@ function AssignedForms() {
   return (
     <AppLayout>
       <PageHeader
-        title="Assigned Forms"
-        subtitle={`Forms assigned to workshop ${user?.orgCode} for the selected reporting period.`}
+        title={t('assignedForms.title')}
+        subtitle={t('assignedForms.subtitle', { org: user?.orgCode })}
         actions={(
           <div className="period-filter">
-            <input type="number" min="1" max="12" value={periodMonth} onChange={(event) => setPeriodMonth(Number(event.target.value))} />
-            <input type="number" min="2024" value={periodYear} onChange={(event) => setPeriodYear(Number(event.target.value))} />
+            <label>
+              {t('assignedForms.periodMonth')}
+              <input type="number" min="1" max="12" value={periodMonth} onChange={(event) => setPeriodMonth(Number(event.target.value))} />
+            </label>
+            <label>
+              {t('assignedForms.periodYear')}
+              <input type="number" min="2024" value={periodYear} onChange={(event) => setPeriodYear(Number(event.target.value))} />
+            </label>
           </div>
         )}
       />
@@ -52,7 +60,7 @@ function AssignedForms() {
           { key: 'go', label: 'Open', render: (row) => <Link to={`/forms/${row.template_id}/fill`}><Button>View Form</Button></Link> },
         ]}
         rows={templates.map((item) => ({ ...item, id: item.template_id }))}
-        emptyState={<EmptyState title="No pending forms" message="This workshop has no pending assigned forms for the selected period." />}
+        emptyState={<EmptyState title={t('assignedForms.noPending')} message={t('assignedForms.noPending')} />}
       />
     </AppLayout>
   );

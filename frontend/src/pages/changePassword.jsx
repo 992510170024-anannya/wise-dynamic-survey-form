@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
+import { useLanguage } from "../contexts/LanguageContext";
 import { useNavigate } from "react-router-dom";
 
 export default function ChangePassword() {
   const { api } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -16,7 +18,7 @@ export default function ChangePassword() {
     setError("");
 
     if (newPassword !== confirmPassword) {
-      setError("Passwords do not match");
+      setError(t('changePassword.errorMatch'));
       return;
     }
 
@@ -26,23 +28,23 @@ export default function ChangePassword() {
         newPassword,
       });
 
-      alert("Password changed successfully");
+      alert(t('changePassword.success'));
       navigate("/dashboard");
     } catch (err) {
       setError(
-        err.response?.data?.error?.message || "Unable to change password"
+        err.response?.data?.error?.message || t('changePassword.unable')
       );
     }
   }
 
   return (
     <div style={{ padding: "40px" }}>
-      <h2>Change Password</h2>
+      <h2>{t('changePassword.title')}</h2>
 
       <form onSubmit={handleSubmit}>
         <input
           type="password"
-          placeholder="Current Password"
+          placeholder={t('changePassword.placeholderCurrent')}
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
         />
@@ -52,7 +54,7 @@ export default function ChangePassword() {
 
         <input
           type="password"
-          placeholder="New Password"
+          placeholder={t('changePassword.placeholderNew')}
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
         />
@@ -62,7 +64,7 @@ export default function ChangePassword() {
 
         <input
           type="password"
-          placeholder="Confirm Password"
+          placeholder={t('changePassword.placeholderConfirm')}
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
         />

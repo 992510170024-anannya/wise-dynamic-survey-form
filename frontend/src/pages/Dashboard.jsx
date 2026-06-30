@@ -8,6 +8,7 @@ import Button from '../components/shared/Button.jsx';
 import EmptyState from '../components/shared/EmptyState.jsx';
 import Table from '../components/shared/Table.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useRole } from '../hooks/useRole.js';
 
 const STATUS_COLORS = ['#C8102E', '#1B6B3A', '#F5A623'];
@@ -39,6 +40,7 @@ function getStatusTone(status) {
  */
 function Dashboard() {
   const { api, user } = useAuth();
+  const { t } = useLanguage();
   const { isRB, isNR, isWS } = useRole();
   const [summary, setSummary] = useState(null);
   const [templates, setTemplates] = useState([]);
@@ -69,13 +71,13 @@ function Dashboard() {
   return (
     <AppLayout>
       <PageHeader
-        title={isRB ? 'Railway Board Dashboard' : isNR ? 'Zonal Dashboard' : 'Workshop Dashboard'}
+        title={isRB ? t('dashboard.titleRB') : isNR ? t('dashboard.titleNR') : t('dashboard.titleWS')}
         subtitle={
           isRB
-            ? `Track templates, submissions, workshops, and oversight actions across the ${user?.orgCode} command scope.`
+            ? t('dashboard.subtitleRB', { org: user?.orgCode })
             : isNR
-              ? `Monitor zone performance, workshop coverage, and reporting health for ${user?.orgCode}.`
-              : `View assigned forms, submission progress, and workshop response history for ${user?.orgCode}.`
+              ? t('dashboard.subtitleNR', { org: user?.orgCode })
+              : t('dashboard.subtitleWS', { org: user?.orgCode })
         }
         actions={(
           <>
@@ -87,38 +89,38 @@ function Dashboard() {
 
       <section className="hero-card card">
         <div>
-          <p className="eyebrow">Live operational overview</p>
-          <h2>{isRB ? 'Board-level visibility across reporting lines' : isNR ? 'Zone-wide submission watch' : 'Workshop filing workspace'}</h2>
+          <p className="eyebrow">{t('dashboard.heroCaption')}</p>
+          <h2>{isRB ? t('dashboard.heroHeadingRB') : isNR ? t('dashboard.heroHeadingNR') : t('dashboard.heroHeadingWS')}</h2>
           <p>
             {isRB
-              ? 'Create and publish forms, inspect network activity, and keep reporting cycles moving from the Railway Board downward.'
+              ? t('dashboard.heroCopyRB')
               : isNR
-                ? 'Manage zone templates, watch workshop-wise submission flow, and surface lagging units early.'
-                : 'Review assigned returns, open current forms quickly, and inspect your previously filed submissions in one place.'}
+                ? t('dashboard.heroCopyNR')
+                : t('dashboard.heroCopyWS')}
           </p>
         </div>
         <div className="hero-badges">
-          <Badge label={`${publishedTemplates} published templates`} tone="success" />
-          <Badge label={`${reviewedSubmissions} reviewed submissions`} tone="default" />
-          <Badge label={`${summary?.workshops ?? workshopRows.length} workshops in scope`} tone="warning" />
+          <Badge label={t('dashboard.badgePublished', { count: publishedTemplates })} tone="success" />
+          <Badge label={t('dashboard.badgeReviewed', { count: reviewedSubmissions })} tone="default" />
+          <Badge label={t('dashboard.badgeWorkshops', { count: summary?.workshops ?? workshopRows.length })} tone="warning" />
         </div>
       </section>
 
       <div className="card-grid">
         <div className="card metric-card rail-metric">
-          <span>{isWS ? 'Assigned Forms' : 'Templates'}</span>
+          <span>{isWS ? t('dashboard.metricAssignedForms') : t('dashboard.metricTemplates')}</span>
           <strong>{isWS ? assignedForms.length : summary?.templates ?? 0}</strong>
-          <p>{isWS ? 'Open returns available for filing.' : 'Draft and published reporting formats.'}</p>
+          <p>{isWS ? t('dashboard.metricAssignedHelp') : t('dashboard.metricTemplatesHelp')}</p>
         </div>
         <div className="card metric-card rail-metric">
-          <span>{isWS ? 'Responses Filed' : 'Submissions Total'}</span>
+          <span>{isWS ? t('dashboard.metricResponsesFiled') : t('dashboard.metricSubmissionsTotal')}</span>
           <strong>{summary?.submissions ?? 0}</strong>
-          <p>{isWS ? 'Your workshop submission history.' : 'Returns visible in the current org scope.'}</p>
+          <p>{isWS ? t('dashboard.metricResponsesHelp') : t('dashboard.metricSubmissionsHelp')}</p>
         </div>
         <div className="card metric-card rail-metric">
-          <span>{isWS ? 'Draft Responses' : 'Workshops'}</span>
+          <span>{isWS ? t('dashboard.metricDraftResponses') : t('dashboard.metricWorkshops')}</span>
           <strong>{isWS ? ownDrafts : summary?.workshops ?? 0}</strong>
-          <p>{isWS ? 'Responses saved but not fully closed.' : 'Workshops under operational visibility.'}</p>
+          <p>{isWS ? t('dashboard.metricDraftHelp') : t('dashboard.metricWorkshopsHelp')}</p>
         </div>
       </div>
 
@@ -127,10 +129,10 @@ function Dashboard() {
           <div className="report-card">
             <div className="card-heading">
               <div>
-                <h3>Submission Per Workshop</h3>
-                <p>Current scoped filings by workshop.</p>
+                <h3>{t('dashboard.reportCardTitle')}</h3>
+                <p>{t('dashboard.reportCardMessage')}</p>
               </div>
-              <Link to="/reports" className="inline-link">Detailed reports</Link>
+              <Link to="/reports" className="inline-link">{t('dashboard.reportCardLink')}</Link>
             </div>
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={byOrg}>
@@ -165,16 +167,16 @@ function Dashboard() {
           <div className="card">
             <div className="card-heading">
               <div>
-                <h3>Workshop Brief</h3>
-                <p>Current unit details and quick access actions.</p>
+                <h3>{t('dashboard.workshopBriefTitle')}</h3>
+                <p>{t('dashboard.workshopBriefMessage')}</p>
               </div>
-              <Badge label={user?.orgCode || 'Workshop'} tone="success" />
+              <Badge label={user?.orgCode || t('dashboard.workshopLabel')} tone="success" />
             </div>
             <div className="detail-list">
-              <div className="detail-item"><span>Workshop</span><strong>{user?.orgCode}</strong></div>
-              <div className="detail-item"><span>Role</span><strong>{user?.roleLevel}</strong></div>
-              <div className="detail-item"><span>Assigned this period</span><strong>{assignedForms.length}</strong></div>
-              <div className="detail-item"><span>Total responses</span><strong>{submissions.length}</strong></div>
+              <div className="detail-item"><span>{t('dashboard.workshopLabel')}</span><strong>{user?.orgCode}</strong></div>
+              <div className="detail-item"><span>{t('dashboard.roleLabel')}</span><strong>{user?.roleLevel}</strong></div>
+              <div className="detail-item"><span>{t('dashboard.assignedPeriodLabel')}</span><strong>{assignedForms.length}</strong></div>
+              <div className="detail-item"><span>{t('dashboard.totalResponsesLabel')}</span><strong>{submissions.length}</strong></div>
             </div>
           </div>
           <Table
@@ -191,23 +193,23 @@ function Dashboard() {
         <div className="dashboard-grid">
           <Table
             columns={[
-              { key: 'template_name', label: 'Template Name' },
-              { key: 'description', label: 'Description' },
-              { key: 'status', label: 'Status', render: (row) => <Badge label={row.status} tone={getStatusTone(row.status)} /> },
-              { key: 'go', label: 'Open', render: (row) => <Link to={`/templates/${row.template_id}`} className="inline-link">Open</Link> },
+              { key: 'template_name', label: t('dashboard.templateName') },
+              { key: 'description', label: t('dashboard.description') },
+              { key: 'status', label: t('dashboard.statusMixTitle'), render: (row) => <Badge label={row.status} tone={getStatusTone(row.status)} /> },
+              { key: 'go', label: t('dashboard.open'), render: (row) => <Link to={`/templates/${row.template_id}`} className="inline-link">{t('dashboard.open')}</Link> },
             ]}
             rows={templates.slice(0, 6).map((item) => ({ ...item, id: item.template_id }))}
-            emptyState={<EmptyState title="No templates yet" message="Create the first form template to begin rollout." />}
+            emptyState={<EmptyState title={t('dashboard.noTemplates')} message={t('dashboard.createTemplatePrompt')} />}
           />
           <Table
             columns={[
-              { key: 'template_name', label: 'Template' },
-              { key: 'org_code', label: 'Workshop' },
-              { key: 'status', label: 'Status', render: (row) => <Badge label={row.status} tone={getStatusTone(row.status)} /> },
-              { key: 'go', label: 'Open', render: (row) => <Link to={`/submissions/${row.submission_id}`} className="inline-link">Inspect</Link> },
+              { key: 'template_name', label: t('dashboard.templateName') },
+              { key: 'org_code', label: t('dashboard.workshop') },
+              { key: 'status', label: t('dashboard.statusMixTitle'), render: (row) => <Badge label={row.status} tone={getStatusTone(row.status)} /> },
+              { key: 'go', label: t('dashboard.open'), render: (row) => <Link to={`/submissions/${row.submission_id}`} className="inline-link">{t('dashboard.open')}</Link> },
             ]}
             rows={submissions.slice(0, 6).map((item) => ({ ...item, id: item.submission_id }))}
-            emptyState={<EmptyState title="No submissions yet" message="Workshop submissions will appear here once the reporting cycle starts." />}
+            emptyState={<EmptyState title={t('dashboard.noSubmissions')} message={t('dashboard.submissionsHelp')} />}
           />
         </div>
       )}
@@ -216,10 +218,10 @@ function Dashboard() {
         <div className="card">
           <div className="card-heading">
             <div>
-              <h3>{isRB ? 'Organization Coverage' : 'Workshop Directory'}</h3>
-              <p>{isRB ? 'Visible organizations across the reporting structure.' : 'Units operating under the current zone scope.'}</p>
+              <h3>{isRB ? t('dashboard.organizationCoverage') : t('dashboard.workshopDirectory')}</h3>
+              <p>{isRB ? t('dashboard.coverageMessage') : t('dashboard.directoryMessage')}</p>
             </div>
-            <Link to="/admin/orgs" className="inline-link">{isRB ? 'Open organization desk' : 'Open workshop page'}</Link>
+            <Link to="/admin/orgs" className="inline-link">{isRB ? t('dashboard.openOrganizationDesk') : t('dashboard.openWorkshopPage')}</Link>
           </div>
           <div className="workshop-directory">
             {workshopRows.slice(0, 8).map((workshop) => (
@@ -228,10 +230,10 @@ function Dashboard() {
                   <strong>{workshop.org_code}</strong>
                   <Badge label={workshop.state || workshop.org_type} tone="default" />
                 </div>
-                <p>{workshop.org_desc || 'Workshop unit'}</p>
+                <p>{workshop.org_desc || t('dashboard.workshopTarget')}</p>
                 <div className="directory-meta">
-                  <span>{workshop.district || 'District not set'}</span>
-                  <span>{workshop.address || workshop.cum_code || 'Operational address pending'}</span>
+                  <span>{workshop.district || t('dashboard.districtPending')}</span>
+                  <span>{workshop.address || workshop.cum_code || t('dashboard.addressPending')}</span>
                 </div>
               </div>
             ))}

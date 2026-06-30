@@ -3,6 +3,7 @@ import { Bar, BarChart, Cell, Line, LineChart, Pie, PieChart, ResponsiveContaine
 import AppLayout from '../../components/layout/AppLayout.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { useRole } from '../../hooks/useRole.js';
 
 const COLORS = ['#C8102E', '#1B6B3A', '#F5A623'];

@@ -5,9 +5,11 @@ import AppLayout from '../../components/layout/AppLayout.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import Button from '../../components/shared/Button.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 
 function FormFiller() {
   const { api } = useAuth();
+  const { t } = useLanguage();
   const { templateId } = useParams();
   const [template, setTemplate] = useState(null);
   const [answers, setAnswers] = useState({});
@@ -73,21 +75,21 @@ function FormFiller() {
         values,
         multi_values: multiValues,
       });
-      setReceipt('Submission received successfully for the selected period.');
+      setReceipt(t('formFiller.success'));
       setErrors({});
     } catch (requestError) {
-      setReceipt(requestError.response?.status === 409 ? 'A submission already exists for this month and year.' : (requestError.response?.data?.error?.message || 'Unable to submit the form right now.'));
+      setReceipt(requestError.response?.status === 409 ? t('formFiller.alreadyExists') : (requestError.response?.data?.error?.message || t('formFiller.unableSubmit')));
     }
   }
 
   return (
     <AppLayout>
-      <PageHeader title={template?.template_name || 'Fill Form'} subtitle="Enter workshop values and submit them for the selected reporting period." />
+      <PageHeader title={template?.template_name || t('formFiller.title')} subtitle={t('formFiller.subtitle')} />
       {template ? (
         <form className="card fill-form" onSubmit={handleSubmit}>
           <div className="period-row">
-            <label>Period Month<input type="number" min="1" max="12" value={periodMonth} onChange={(event) => setPeriodMonth(Number(event.target.value))} /></label>
-            <label>Period Year<input type="number" min="2024" value={periodYear} onChange={(event) => setPeriodYear(Number(event.target.value))} /></label>
+            <label>{t('formFiller.periodMonth')}<input type="number" min="1" max="12" value={periodMonth} onChange={(event) => setPeriodMonth(Number(event.target.value))} /></label>
+            <label>{t('formFiller.periodYear')}<input type="number" min="2024" value={periodYear} onChange={(event) => setPeriodYear(Number(event.target.value))} /></label>
           </div>
           {template.fields.map((field) => (
             <div key={field.field_id} className="field-card">
@@ -96,7 +98,7 @@ function FormFiller() {
               {errors[field.field_id] ? <p className="required-asterisk">{errors[field.field_id]}</p> : null}
             </div>
           ))}
-          <Button type="submit">Submit Return</Button>
+          <Button type="submit">{t('formFiller.submit')}</Button>
           {receipt ? <div className="summary-card">{receipt}</div> : null}
         </form>
       ) : null}

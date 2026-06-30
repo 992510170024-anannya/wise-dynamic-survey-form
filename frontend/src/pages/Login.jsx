@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/shared/Button.jsx';
+import LanguageSelector from '../components/layout/LanguageSelector.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { useLanguage } from '../contexts/LanguageContext.jsx';
 
 /**
  * Renders the split login screen.
@@ -10,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 function Login() {
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { t } = useLanguage();
   const [form, setForm] = useState({ username: '', password: '' });
   const [error, setError] = useState('');
 
@@ -41,8 +44,8 @@ function Login() {
           <div className="portal-brand">
             <img className="portal-brand-logo" src="/indian-railways-seal.png" alt="Indian Railways logo" />
             <div>
-              <h1>Indian Railways - Workshop Information System Overview</h1>
-              <p>Workshop Survey System for e-Governance</p>
+              <h1>{t('login.title')}</h1>
+              <p>{t('login.subtitle')}</p>
             </div>
           </div>
           <div className="portal-ministry-copy">
@@ -52,58 +55,53 @@ function Login() {
           </div>
         </div>
         <nav className="portal-nav">
-          <a className="active" href="/">Home</a>
-          <a href="/">About WISE</a>
-          <a href="/">Circulars</a>
-          <a href="/">Help Desk</a>
-          <a href="/">Contact</a>
+          <a className="active" href="/">{t('login.home')}</a>
+          <a href="/">{t('login.about')}</a>
+          <a href="/">{t('login.circulars')}</a>
+          <a href="/">{t('login.helpDesk')}</a>
+          <a href="/">{t('login.contact')}</a>
+          <LanguageSelector />
         </nav>
       </header>
 
       <main className="portal-login-main">
         <section className="portal-intro">
           <span className="portal-version">Survey · V2.0</span>
-          <h2>Workshop Dynamic Survey Form</h2>
-          <p>
-            A centralized platform for workshop surveys, zonal review, and Railway Board reporting across Indian Railways.
-          </p>
+          <h2>{t('login.welcomeTitle')}</h2>
+          <p>{t('login.welcomeCopy')}</p>
           <div className="portal-feature-tags">
-            <span>Railway Board</span>
-            <span>Zonal Railways</span>
-            <span>Workshops</span>
-            <span>Secured Access</span>
-            <span>Dynamic Forms</span>
+            {t('login.featureTags').map((tag) => <span key={tag}>{tag}</span>)}
           </div>
         </section>
 
         <section className="portal-login-card-wrap">
           <form className="portal-login-card" onSubmit={handleSubmit}>
             <div className="portal-login-card-head">
-              <h3>Sign In to Survey Portal</h3>
-              <p>Authorized personnel only</p>
+              <h3>{t('login.signInTitle')}</h3>
+              <p>{t('login.signInCaption')}</p>
             </div>
 
             <div className="portal-login-card-body">
               <label>
-                Employee ID / Username
+                {t('login.username')}
                 <input
                   value={form.username}
                   onChange={(event) => setForm({ ...form, username: event.target.value })}
-                  placeholder="Enter your employee ID"
+                  placeholder={t('login.placeholderUsername')}
                 />
               </label>
               <label>
-                Password
+                {t('login.password')}
                 <input
                   type="password"
                   value={form.password}
                   onChange={(event) => setForm({ ...form, password: event.target.value })}
-                  placeholder="Enter your password"
+                  placeholder={t('login.placeholderPassword')}
                 />
               </label>
               {error ? <p className="form-error">{error}</p> : null}
-              <Button type="submit">Sign In</Button>
-              <p className="portal-help-copy">Forgot password? Contact IT Help Desk</p>
+              <Button type="submit">{t('login.signInButton')}</Button>
+              <p className="portal-help-copy">{t('login.forgotPassword')}</p>
             </div>
 
             <div className="portal-login-card-foot">
@@ -116,14 +114,14 @@ function Login() {
           </form>
 
           <div className="portal-demo-strip">
-            <strong>Demo access</strong>
-            <span className="mono">demo_admin / password123</span>
+            <strong>{t('login.demoAccess')}</strong>
+            <span className="mono">{t('login.demoCredentials')}</span>
           </div>
         </section>
       </main>
 
       <footer className="portal-login-footer">
-        <span>&copy; 2026 Centre for Railway Information Systems (CRIS). All rights reserved.</span>
+        <span>{t('login.copyright')}</span>
         <div>
           <a href="/">NIC</a>
           <a href="/">Privacy Policy</a>
