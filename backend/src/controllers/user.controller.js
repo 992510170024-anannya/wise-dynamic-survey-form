@@ -1,4 +1,4 @@
-const db = require('../db');
+//const db = require('../db');
 const { sendSuccess, sendError } = require('../utils/response');
 
 const getUsers = async (req, res) => {
@@ -69,7 +69,8 @@ const changePassword = async (req, res) => {
     return sendError(res, "PASSWORD_CHANGE_ERROR", "Unable to change password", 500);
   }
 };
-module.exports = {
-  getUsers,
-  changePassword
+//module.exports = {
+  //getUsers,
+  //changePassword
+  export const changePassword = async (req,res)=>{
 };

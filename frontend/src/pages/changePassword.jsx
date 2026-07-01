@@ -27,7 +27,7 @@ export default function ChangePassword() {
       });
 
       alert("Password changed successfully");
-      navigate("/dashboard");
+      navigate("/");
     } catch (err) {
       setError(
         err.response?.data?.error?.message || "Unable to change password"

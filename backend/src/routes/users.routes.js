@@ -1,10 +1,10 @@
-//import { requireAuth, requireRole } from '../middleware/auth.js';
-
-//import bcrypt from 'bcrypt';
+import { requireAuth, requireRole } from '../middleware/auth.js';
+//import { requireRole } from "../middleware/auth.js";
+import bcrypt from 'bcrypt';
 import express from 'express';
 import { ROLE_LEVELS } from '../config/constants.js';
 import pool from '../config/db.js';
-import { requireRole } from '../middleware/auth.js';
+//import { requireRole } from '../middleware/auth.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 const router = express.Router();
@@ -59,7 +59,7 @@ router.get(
            COUNT(*)::int AS total_users,
            COUNT(*) FILTER (WHERE ua.is_active)::int AS active_users,
            COUNT(*) FILTER (WHERE ${normalizeRoleLevelSql()} = 'RB')::int AS rb_users,
-           COUNT(*) FILTER (WHERE ${normalizeRoleLevelSql()} = 'NR')::int AS zone_users,
+           COUNT(*) FILTER (WHERE ${normalizeRoleLevSelSql()} = 'NR')::int AS zone_users,
            COUNT(*) FILTER (WHERE ${normalizeRoleLevelSql()} = 'WS')::int AS workshop_users
          FROM user_account ua
          JOIN role r ON r.role_id = ua.role_id`
@@ -72,6 +72,57 @@ router.get(
     });
   })
 );
+router.post(
+  "/change-password",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { currentPassword, newPassword } = req.body;
 
+    const result = await pool.query(
+      `SELECT password_hash
+       FROM user_account
+       WHERE user_id = $1`,
+      [req.user.userId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        error: {
+          code: "USER_NOT_FOUND",
+          message: "User not found",
+        },
+      });
+    }
+
+    const valid = await bcrypt.compare(
+      currentPassword,
+      result.rows[0].password_hash
+    );
+
+    if (!valid) {
+      return res.status(400).json({
+        error: {
+          code: "INVALID_PASSWORD",
+          message: "Current password is incorrect",
+        },
+      });
+    }
+
+    const hash = await bcrypt.hash(newPassword, 10);
+
+    await pool.query(
+      `UPDATE user_account
+       SET password_hash = $1,
+           must_change_password = FALSE
+       WHERE user_id = $2`,
+      [hash, req.user.userId]
+    );
+
+    res.json({
+      success: true,
+      message: "Password changed successfully",
+    });
+  })
+);
    
 export default router;
