@@ -2199,15 +2199,13 @@ html[data-theme='dark'] .organization-scroll-table td {
   overflow-wrap: anywhere;
 }
 
-.ai-warning-list,
-.ai-insight-strip {
+.ai-warning-list {
   display: flex;
   flex-wrap: wrap;
   gap: 0.65rem;
 }
 
-.ai-warning-list span,
-.ai-insight-strip span {
+.ai-warning-list span {
   display: inline-flex;
   max-width: 100%;
   padding: 0.65rem 0.8rem;
@@ -2220,12 +2218,6 @@ html[data-theme='dark'] .organization-scroll-table td {
   background: color-mix(in srgb, #8f1230 10%, transparent);
   color: var(--text-primary);
   border: 1px solid color-mix(in srgb, #8f1230 28%, transparent);
-}
-
-.ai-insight-strip span {
-  background: color-mix(in srgb, var(--wise-navy, #17264a) 7%, transparent);
-  color: var(--text-secondary);
-  border: 1px solid var(--wise-card-border, rgba(23, 38, 74, 0.12));
 }
 
 .ai-suggestion-layout {
@@ -2311,6 +2303,85 @@ html[data-theme='dark'] .organization-scroll-table td {
   overflow-wrap: anywhere;
 }
 
+.ai-pointer-panel,
+.ai-insight-strip {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 12px;
+  background: var(--wise-card, #fff);
+  border: 1px solid var(--wise-card-border, rgba(23, 38, 74, 0.12));
+}
+
+.ai-pointer-panel h5,
+.ai-insight-strip > strong {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.ai-pointer-panel ul {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-pointer-panel li {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  padding-left: 1.1rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.ai-pointer-panel li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.52rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: #8f1230;
+}
+
+.ai-pointer-panel li strong {
+  color: var(--text-primary);
+  font-size: 0.86rem;
+}
+
+.ai-pointer-panel li span,
+.ai-insight-strip span {
+  overflow-wrap: anywhere;
+}
+
+.ai-insight-strip {
+  background: color-mix(in srgb, var(--wise-navy, #17264a) 4%, var(--wise-card, #fff));
+}
+
+.ai-insight-strip span {
+  position: relative;
+  padding-left: 1.05rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.ai-insight-strip span::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.52rem;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+  background: var(--wise-navy, #17264a);
+}
+
 .ai-axis-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -2344,6 +2415,8 @@ html[data-theme='dark'] .ai-suggestion-card span {
 
 html[data-theme='dark'] .ai-suggestion-card,
 html[data-theme='dark'] .ai-suggestion-detail,
+html[data-theme='dark'] .ai-pointer-panel,
+html[data-theme='dark'] .ai-insight-strip,
 html[data-theme='dark'] .ai-axis-grid span {
   background: var(--wise-card);
   border-color: var(--wise-card-border);

@@ -701,7 +701,27 @@ function ReportDashboard() {
 
               <div className="ai-suggestion-detail">
                 <h4>{activeRecommendation?.title}</h4>
-                <p>{activeRecommendation?.reason}</p>
+                <div className="ai-pointer-panel">
+                  <h5>{t('ui.recommendationPointers')}</h5>
+                  <ul>
+                    <li>
+                      <strong>{t('ui.bestChart')}</strong>
+                      <span>{activeRecommendation?.chartType || t('ui.chart')}</span>
+                    </li>
+                    <li>
+                      <strong>{t('ui.whyThisChart')}</strong>
+                      <span>{activeRecommendation?.reason || '-'}</span>
+                    </li>
+                    <li>
+                      <strong>{t('ui.compareAxis')}</strong>
+                      <span>{activeRecommendation?.xAxis || '-'} / {activeRecommendation?.yAxis || '-'}</span>
+                    </li>
+                    <li>
+                      <strong>{t('ui.fieldsUsed')}</strong>
+                      <span>{(activeRecommendation?.fields || []).join(', ') || '-'}</span>
+                    </li>
+                  </ul>
+                </div>
                 {renderSuggestionPreview(activeRecommendation, aiSuggestions.analyticsSummary, t)}
                 <div className="ai-axis-grid">
                   <span>{t('ui.xAxis')}<strong>{activeRecommendation?.xAxis || '-'}</strong></span>
@@ -715,7 +735,8 @@ function ReportDashboard() {
           )}
 
           {aiSuggestions.insights?.length > 0 ? (
-            <div className="ai-insight-strip">
+            <div className="ai-insight-strip" aria-label={t('ui.aiInsights')}>
+              <strong>{t('ui.aiInsights')}</strong>
               {aiSuggestions.insights.map((insight) => (
                 <span key={insight}>{insight}</span>
               ))}
