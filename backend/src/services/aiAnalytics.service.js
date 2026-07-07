@@ -423,6 +423,63 @@ function stripJsonFence(text) {
     .trim();
 }
 
+function extractBalancedJsonCandidates(text) {
+  const source = String(text || '');
+  const candidates = [];
+  const bracketPairs = {
+    '{': '}',
+    '[': ']',
+  };
+
+  for (let start = 0; start < source.length; start += 1) {
+    const opener = source[start];
+    const closer = bracketPairs[opener];
+
+    if (!closer) continue;
+
+    const stack = [closer];
+    let inString = false;
+    let escaped = false;
+
+    for (let index = start + 1; index < source.length; index += 1) {
+      const char = source[index];
+
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+
+      if (char === '\\') {
+        escaped = true;
+        continue;
+      }
+
+      if (char === '"') {
+        inString = !inString;
+        continue;
+      }
+
+      if (inString) continue;
+
+      if (bracketPairs[char]) {
+        stack.push(bracketPairs[char]);
+        continue;
+      }
+
+      if (char === stack[stack.length - 1]) {
+        stack.pop();
+
+        if (stack.length === 0) {
+          candidates.push(source.slice(start, index + 1));
+          break;
+        }
+      }
+    }
+  }
+
+  return [...new Set(candidates)].sort((left, right) => right.length - left.length);
+}
+
 function normalizeRecommendationPayload(parsed) {
   if (!parsed) return null;
 
@@ -448,8 +505,34 @@ function normalizeRecommendationPayload(parsed) {
     };
   }
 
+  if (Array.isArray(parsed.choices)) {
+    const choiceContent = parsed.choices
+      .map((choice) => choice?.message?.content || choice?.text || '')
+      .filter(Boolean)
+      .join('\n');
+
+    if (choiceContent) {
+      return parseJsonFromText(choiceContent);
+    }
+  }
+
+  if (Array.isArray(parsed.content)) {
+    const textContent = parsed.content
+      .map((part) => (typeof part === 'string' ? part : part?.text || part?.content || ''))
+      .filter(Boolean)
+      .join('\n');
+
+    if (textContent) {
+      return parseJsonFromText(textContent);
+    }
+  }
+
   if (parsed.content) {
     return parseJsonFromText(parsed.content);
+  }
+
+  if (parsed.generated_text || parsed.summary_text || parsed.text) {
+    return parseJsonFromText(parsed.generated_text || parsed.summary_text || parsed.text);
   }
 
   return null;
@@ -502,25 +585,15 @@ function parseJsonFromText(text) {
     // Continue to extract JSON from surrounding model prose.
   }
 
-  const objectStart = cleanedText.indexOf('{');
-  const objectEnd = cleanedText.lastIndexOf('}');
-
-  if (objectStart !== -1 && objectEnd > objectStart) {
+  for (const candidate of extractBalancedJsonCandidates(cleanedText)) {
     try {
-      return normalizeRecommendationPayload(JSON.parse(cleanedText.slice(objectStart, objectEnd + 1)));
-    } catch (error) {
-      // Try array extraction below.
-    }
-  }
+      const parsed = normalizeRecommendationPayload(JSON.parse(candidate));
 
-  const arrayStart = cleanedText.indexOf('[');
-  const arrayEnd = cleanedText.lastIndexOf(']');
-
-  if (arrayStart !== -1 && arrayEnd > arrayStart) {
-    try {
-      return normalizeRecommendationPayload(JSON.parse(cleanedText.slice(arrayStart, arrayEnd + 1)));
+      if (parsed) {
+        return parsed;
+      }
     } catch (error) {
-      return null;
+      // Continue looking for a valid JSON block.
     }
   }
 
@@ -543,7 +616,7 @@ async function callHuggingFaceRouter(apiKey, model, prompt) {
       messages: [
         {
           role: 'system',
-          content: 'You are a railway dashboard analytics assistant. Return only valid JSON.',
+          content: 'You are a railway dashboard analytics assistant. Return only valid JSON without markdown or prose.',
         },
         {
           role: 'user',
