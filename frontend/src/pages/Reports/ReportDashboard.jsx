@@ -536,6 +536,11 @@ function ReportDashboard() {
   );
   const recommendations = aiSuggestions?.recommendations || [];
   const activeRecommendation = recommendations[activeSuggestionIndex] || recommendations[0];
+  const visibleAiWarnings = (aiSuggestions?.warnings || []).filter((warning) => {
+    const warningText = String(warning);
+    return !warningText.includes('AI provider unavailable')
+      && !warningText.includes('Rule-based suggestions were used');
+  });
 
   return (
     <AppLayout>
@@ -669,9 +674,9 @@ function ReportDashboard() {
             {aiSuggestions.model ? <span className="ai-source-badge">{aiSuggestions.model}</span> : null}
           </div>
 
-          {aiSuggestions.warnings?.length > 0 ? (
+          {visibleAiWarnings.length > 0 ? (
             <div className="ai-warning-list">
-              {aiSuggestions.warnings.map((warning) => (
+              {visibleAiWarnings.map((warning) => (
                 <span key={warning}>{warning}</span>
               ))}
             </div>

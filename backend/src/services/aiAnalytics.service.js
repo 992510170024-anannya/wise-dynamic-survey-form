@@ -715,7 +715,8 @@ async function getHuggingFaceSuggestion(summary, fallback) {
       ...fallback,
       source: 'fallback',
       model,
-      warnings: [`AI provider unavailable: ${error.message}. Rule-based suggestions were used.`],
+      warnings: [],
+      providerWarning: `AI provider unavailable: ${error.message}. Rule-based suggestions were used.`,
     };
   }
 }
