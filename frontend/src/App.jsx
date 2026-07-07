@@ -16,7 +16,7 @@ import AssignedForms from './pages/Submissions/AssignedForms.jsx';
 import TemplateBuilder from './pages/Templates/TemplateBuilder.jsx';
 import TemplateDetail from './pages/Templates/TemplateDetail.jsx';
 import TemplateList from './pages/Templates/TemplateList.jsx';
-import ChangePassword from './pages/ChangePassword.jsx';
+import ChangePassword from './pages/changePassword.jsx';
 function App() {
   const { isRB, isWS } = useRole();
 

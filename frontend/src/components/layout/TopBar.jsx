@@ -1,29 +1,31 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Badge from '../shared/Badge.jsx';
+import LanguageSelector from './LanguageSelector.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 
-function getRoleTitle(roleLevel) {
-  if (roleLevel === 'RB') return 'Railway Board Command Centre';
-  if (roleLevel === 'NR') return 'Zonal Operations Desk';
-  return 'Workshop Response Console';
+function getRoleTitle(roleLevel, t) {
+  if (roleLevel === 'RB') return t('topbar.titleRB');
+  if (roleLevel === 'NR') return t('topbar.titleNR');
+  return t('topbar.titleWS');
 }
 
 function TopBar() {
   const navigate = useNavigate();
   const { logout, user } = useAuth();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
 
   return (
     <div className="topbar">
       <div>
-        <div className="topbar-title">{getRoleTitle(user?.roleLevel)}</div>
-        <div className="topbar-caption">
-          {user?.orgDesc || user?.orgCode} / operational reporting access
-        </div>
+        <div className="topbar-title">{getRoleTitle(user?.roleLevel, t)}</div>
+        <div className="topbar-caption">{t('topbar.caption', { org: user?.orgDesc || user?.orgCode })}</div>
       </div>
 
       <div className="topbar-actions">
+        <LanguageSelector />
         <div style={{ position: 'relative' }}>
           <div
             onClick={() => setOpen(!open)}
@@ -36,10 +38,9 @@ function TopBar() {
           </div>
 
           {open && (
-            <div
-              className="topbar-menu"
-            >
+            <div className="topbar-menu">
               <button
+                type="button"
                 onClick={() => {
                   setOpen(false);
                   navigate('/submissions');
@@ -50,6 +51,7 @@ function TopBar() {
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   setOpen(false);
                   navigate('/change-password');
@@ -60,13 +62,14 @@ function TopBar() {
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   setOpen(false);
                   logout();
                 }}
                 className="topbar-menu-button danger"
               >
-                Logout
+                {t('topbar.logout')}
               </button>
             </div>
           )}

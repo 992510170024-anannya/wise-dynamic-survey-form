@@ -5,6 +5,7 @@ import PageHeader from '../../components/layout/PageHeader.jsx';
 import Badge from '../../components/shared/Badge.jsx';
 import Button from '../../components/shared/Button.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { useRole } from '../../hooks/useRole.js';
 
 /**
@@ -34,6 +35,7 @@ function getTemplateTone(status) {
  */
 function TemplateDetail() {
   const { api } = useAuth();
+  const { t } = useLanguage();
   const { isWS } = useRole();
   const { id } = useParams();
   const [template, setTemplate] = useState(null);
@@ -45,17 +47,17 @@ function TemplateDetail() {
   return (
     <AppLayout>
       <PageHeader
-        title={template?.template_name || 'Template Detail'}
-        subtitle={template?.description || 'Review the full field structure, assigned workshops, and publishing state.'}
-        actions={!isWS && template ? <Link to={`/templates/${template.template_id}/edit`}><Button>Edit Template</Button></Link> : null}
+        title={template?.template_name || t('templateDetail.title')}
+        subtitle={template?.description || t('templateDetail.subtitle')}
+        actions={!isWS && template ? <Link to={`/templates/${template.template_id}/edit`}><Button>{t('templateDetail.editTemplate')}</Button></Link> : null}
       />
       {template ? (
         <>
           <div className="card">
             <div className="card-heading">
               <div>
-                <h3>Template Overview</h3>
-                <p>Core metadata and release state for this reporting format.</p>
+                <h3>{t('templateDetail.overviewTitle')}</h3>
+                <p>{t('templateDetail.overviewMessage')}</p>
               </div>
               <div className="hero-badges">
                 <Badge label={template.status} tone={getTemplateTone(template.status)} />
@@ -63,18 +65,18 @@ function TemplateDetail() {
               </div>
             </div>
             <div className="detail-list">
-              <div className="detail-item"><span>Template name</span><strong>{template.template_name}</strong></div>
-              <div className="detail-item"><span>Description</span><strong>{template.description || 'No description provided'}</strong></div>
-              <div className="detail-item"><span>Fields</span><strong>{template.fields.length}</strong></div>
-              <div className="detail-item"><span>Assigned workshops</span><strong>{(template.targets || []).length}</strong></div>
+              <div className="detail-item"><span>{t('templateDetail.templateName')}</span><strong>{template.template_name}</strong></div>
+              <div className="detail-item"><span>{t('templateDetail.description')}</span><strong>{template.description || t('templateDetail.noDescription')}</strong></div>
+              <div className="detail-item"><span>{t('templateDetail.fieldsLabel')}</span><strong>{template.fields.length}</strong></div>
+              <div className="detail-item"><span>{t('templateDetail.assignedWorkshops')}</span><strong>{(template.targets || []).length}</strong></div>
             </div>
           </div>
           <div className="detail-grid">
             <div className="card">
               <div className="card-heading">
                 <div>
-                  <h3>Form Definition</h3>
-                  <p>Field label, type, help text, defaults, and validations.</p>
+                  <h3>{t('templateDetail.formDefinitionTitle')}</h3>
+                  <p>{t('templateDetail.formDefinitionMessage')}</p>
                 </div>
               </div>
               <div className="field-definition-list">
@@ -85,10 +87,10 @@ function TemplateDetail() {
                       <Badge label={field.field_type} tone="default" />
                     </div>
                     <p className="mono">{field.field_key}</p>
-                    <p>{field.help_text || 'No help text added.'}</p>
+                    <p>{field.help_text || t('templateDetail.noHelpText')}</p>
                     <div className="field-card-meta">
-                      <span>Default: {field.default_value || 'None'}</span>
-                      <span>{field.is_required ? 'Required' : 'Optional'}</span>
+                      <span>{t('templateDetail.defaultLabel')}: {field.default_value || 'None'}</span>
+                      <span>{field.is_required ? t('templateDetail.requiredLabel') : t('templateDetail.optionalLabel')}</span>
                     </div>
                     {field.validation_rules ? <p className="field-card-rules">Rules: {JSON.stringify(field.validation_rules)}</p> : null}
                     {(field.options || []).length > 0 ? (
@@ -103,8 +105,8 @@ function TemplateDetail() {
             <div className="card">
               <div className="card-heading">
                 <div>
-                  <h3>Assigned Workshops</h3>
-                  <p>Units currently targeted for this form.</p>
+                  <h3>{t('templateDetail.assignedWorkshopsTitle')}</h3>
+                  <p>{t('templateDetail.assignedWorkshopsMessage')}</p>
                 </div>
               </div>
               <div className="workshop-directory compact">
@@ -112,9 +114,9 @@ function TemplateDetail() {
                   <div key={target.target_id} className="directory-card">
                     <div className="directory-topline">
                       <strong>{target.org_code}</strong>
-                      <Badge label="Active" tone="success" />
+                      <Badge label={t('templateDetail.activeLabel')} tone="success" />
                     </div>
-                    <p>{target.org_desc || 'Workshop target'}</p>
+                    <p>{target.org_desc || t('templateDetail.workshopTarget')}</p>
                   </div>
                 ))}
               </div>

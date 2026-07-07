@@ -6,6 +6,7 @@ import Badge from '../../components/shared/Badge.jsx';
 import EmptyState from '../../components/shared/EmptyState.jsx';
 import Table from '../../components/shared/Table.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 
 /**
  * Returns a badge tone for submission workflow statuses.
@@ -34,6 +35,7 @@ function getSubmissionTone(status) {
  */
 function SubmissionList() {
   const { api } = useAuth();
+  const { t } = useLanguage();
   const [submissions, setSubmissions] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -75,45 +77,45 @@ function SubmissionList() {
 
   return (
     <AppLayout>
-      <PageHeader title="Submissions" subtitle="Search, filter, and inspect workshop returns across your accessible reporting scope." />
+      <PageHeader title={t('submissionsPage.title')} subtitle={t('submissionsPage.subtitle')} />
       <div className="filter-toolbar card">
         <div className="filter-group grow">
-          <label htmlFor="submission-search">Search</label>
+          <label htmlFor="submission-search">{t('submissionsPage.searchLabel')}</label>
           <input
             id="submission-search"
-            placeholder="Template, workshop, status, month, year"
+            placeholder={t('submissionsPage.searchPlaceholder')}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
         <div className="filter-group">
-          <label htmlFor="submission-status">Status</label>
+          <label htmlFor="submission-status">{t('submissionsPage.statusLabel')}</label>
           <select id="submission-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-            <option value="ALL">All</option>
-            <option value="DRAFT">Draft</option>
-            <option value="SUBMITTED">Submitted</option>
-            <option value="REVIEWED">Reviewed</option>
+            <option value="ALL">{t('submissionsPage.all')}</option>
+            <option value="DRAFT">{t('submissionsPage.draft')}</option>
+            <option value="SUBMITTED">{t('submissionsPage.submitted')}</option>
+            <option value="REVIEWED">{t('submissionsPage.reviewed')}</option>
           </select>
         </div>
         <div className="filter-group">
-          <label htmlFor="submission-sort">Sort By</label>
+          <label htmlFor="submission-sort">{t('submissionsPage.sortByLabel')}</label>
           <select id="submission-sort" value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-            <option value="latest">Latest</option>
-            <option value="template">Template</option>
-            <option value="workshop">Workshop</option>
+            <option value="latest">{t('submissionsPage.latest')}</option>
+            <option value="template">{t('submissionsPage.sortTemplate')}</option>
+            <option value="workshop">{t('submissionsPage.sortWorkshop')}</option>
           </select>
         </div>
       </div>
       <Table
         columns={[
-          { key: 'template_name', label: 'Template' },
-          { key: 'org_code', label: 'Workshop' },
-          { key: 'period', label: 'Period', render: (row) => `${row.period_month || '-'} / ${row.period_year || '-'}` },
-          { key: 'status', label: 'Status', render: (row) => <Badge label={row.status} tone={getSubmissionTone(row.status)} /> },
-          { key: 'go', label: 'Open', render: (row) => <Link to={`/submissions/${row.submission_id}`} className="inline-link">Open</Link> },
+          { key: 'template_name', label: t('submissionsPage.template') },
+          { key: 'org_code', label: t('submissionsPage.workshop') },
+          { key: 'period', label: t('submissionsPage.period'), render: (row) => `${row.period_month || '-'} / ${row.period_year || '-'}` },
+          { key: 'status', label: t('submissionsPage.status'), render: (row) => <Badge label={row.status} tone={getSubmissionTone(row.status)} /> },
+          { key: 'go', label: t('submissionsPage.open'), render: (row) => <Link to={`/submissions/${row.submission_id}`} className="inline-link">{t('submissionsPage.open')}</Link> },
         ]}
         rows={filteredRows}
-        emptyState={<EmptyState title="No submissions found" message="Adjust the search or filters, or wait for new workshop filings to appear." />}
+        emptyState={<EmptyState title={t('submissionsPage.emptyTitle')} message={t('submissionsPage.emptyMessage')} />}
       />
     </AppLayout>
   );

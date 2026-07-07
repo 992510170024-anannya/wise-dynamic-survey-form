@@ -7,6 +7,7 @@ import Button from '../../components/shared/Button.jsx';
 import EmptyState from '../../components/shared/EmptyState.jsx';
 import Table from '../../components/shared/Table.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { useRole } from '../../hooks/useRole.js';
 
 /**
@@ -36,6 +37,7 @@ function getTemplateTone(status) {
  */
 function TemplateList() {
   const { api } = useAuth();
+  const { t } = useLanguage();
   const { isNR, isWS } = useRole();
   const [templates, setTemplates] = useState([]);
   const [search, setSearch] = useState('');
@@ -56,16 +58,16 @@ function TemplateList() {
   return (
     <AppLayout>
       <PageHeader
-        title={isNR ? 'Zonal Templates' : 'Templates'}
-        subtitle={isNR ? 'Design, revise, and manage forms issued from the zone to subordinate workshops.' : 'Draft, publish, and track field-ready reporting forms across the railway network.'}
-        actions={!isWS ? <Link to="/templates/new"><Button>Create Template</Button></Link> : null}
+        title={isNR ? t('templatesPage.zonalTitle') : t('templatesPage.title')}
+        subtitle={isNR ? t('templatesPage.zonalSubtitle') : t('templatesPage.subtitle')}
+        actions={!isWS ? <Link to="/templates/new"><Button>{t('templatesPage.createTemplate')}</Button></Link> : null}
       />
       <div className="filter-toolbar card">
         <div className="filter-group grow">
-          <label htmlFor="template-search">Search templates</label>
+          <label htmlFor="template-search">{t('templatesPage.searchLabel')}</label>
           <input
             id="template-search"
-            placeholder="Template name, description, or status"
+            placeholder={t('templatesPage.searchPlaceholder')}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -73,14 +75,14 @@ function TemplateList() {
       </div>
       <Table
         columns={[
-          { key: 'template_name', label: 'Template Name' },
-          { key: 'description', label: 'Description' },
-          { key: 'version', label: 'Version', render: (row) => `v${row.version}` },
-          { key: 'status', label: 'Status', render: (row) => <Badge label={row.status} tone={getTemplateTone(row.status)} /> },
-          { key: 'go', label: 'Open', render: (row) => <Link to={`/templates/${row.template_id}`} className="inline-link">View</Link> },
+          { key: 'template_name', label: t('templatesPage.templateName') },
+          { key: 'description', label: t('templatesPage.description') },
+          { key: 'version', label: t('templatesPage.version'), render: (row) => `v${row.version}` },
+          { key: 'status', label: t('templatesPage.status'), render: (row) => <Badge label={row.status} tone={getTemplateTone(row.status)} /> },
+          { key: 'go', label: t('templatesPage.open'), render: (row) => <Link to={`/templates/${row.template_id}`} className="inline-link">{t('templatesPage.view')}</Link> },
         ]}
         rows={rows}
-        emptyState={<EmptyState title="No templates found" message="Start with a draft template to launch a fresh reporting cycle." />}
+        emptyState={<EmptyState title={t('templatesPage.emptyTitle')} message={t('templatesPage.emptyMessage')} />}
       />
     </AppLayout>
   );
