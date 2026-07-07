@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import AppLayout from '../../components/layout/AppLayout.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
@@ -216,7 +216,10 @@ function TemplateBuilder({ editMode = false }) {
                     checked={selectedTargets.includes(org.org_id)}
                     onChange={(event) => setSelectedTargets((current) => event.target.checked ? [...current, org.org_id] : current.filter((item) => item !== org.org_id))}
                   />
-                  <span>{org.org_code} / {org.org_desc}</span>
+                  <span className="publish-target-text">
+                    <strong>{org.org_code}</strong>
+                    <span>{org.org_desc}</span>
+                  </span>
                 </label>
               ))}
             </div>
@@ -297,3 +300,4 @@ function TemplateBuilder({ editMode = false }) {
 }
 
 export default TemplateBuilder;
+

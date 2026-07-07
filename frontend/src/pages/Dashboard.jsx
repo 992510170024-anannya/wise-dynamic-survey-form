@@ -1,36 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import AppLayout from '../components/layout/AppLayout.jsx';
 import PageHeader from '../components/layout/PageHeader.jsx';
 import Badge from '../components/shared/Badge.jsx';
 import Button from '../components/shared/Button.jsx';
-import EmptyState from '../components/shared/EmptyState.jsx';
-import Table from '../components/shared/Table.jsx';
+import StatCard from '../components/shared/StatCard.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useRole } from '../hooks/useRole.js';
 
-const STATUS_COLORS = ['#C8102E', '#1B6B3A', '#F5A623'];
-
-/**
- * Returns a badge tone for a workflow status.
- * @param {string} status Workflow status.
- * @returns {'success' | 'warning' | 'danger' | 'default'}
- */
-function getStatusTone(status) {
-  if (status === 'PUBLISHED' || status === 'REVIEWED' || status === 'ACTIVE') {
-    return 'success';
+function getPercent(value, total) {
+  if (!total) {
+    return 0;
   }
 
-  if (status === 'DRAFT') {
-    return 'warning';
+  return Math.round((value / total) * 100);
+}
+
+function getDonutGradient(submittedPercent, approvedPercent) {
+  if (submittedPercent + approvedPercent === 0) {
+    return 'conic-gradient(#e5e7eb 0 100%)';
   }
 
-  if (status === 'CLOSED') {
-    return 'danger';
-  }
-
-  return 'default';
+  return `conic-gradient(#f0a91f 0 ${submittedPercent}%, #287a3f ${submittedPercent}% ${submittedPercent + approvedPercent}%, #e5e7eb ${submittedPercent + approvedPercent}% 100%)`;
 }
 
 /**
@@ -59,12 +50,41 @@ function Dashboard() {
     }
   }, [api, isWS]);
 
-  const publishedTemplates = templates.filter((template) => template.status === 'PUBLISHED').length;
-  const reviewedSubmissions = submissions.filter((submission) => submission.status === 'REVIEWED').length;
   const workshopRows = orgs.filter((org) => org.org_type === 'WORKSHOP');
-  const ownDrafts = submissions.filter((submission) => submission.status === 'DRAFT').length;
+  const publishedTemplates = templates.filter((template) => template.status === 'PUBLISHED').length;
+  const draftTemplates = templates.filter((template) => template.status === 'DRAFT').length;
+  const totalSubmissions = summary?.submissions ?? submissions.length;
+  const assignedCount = isWS ? assignedForms.length : summary?.templates ?? templates.length;
+  const workshopCount = summary?.workshops ?? workshopRows.length;
 
-  const statusCounts = useMemo(() => summary?.statusCounts || [], [summary]);
+  const statusCounts = useMemo(() => submissions.reduce((counts, submission) => {
+    const status = String(submission.status || 'OTHER').toUpperCase();
+    counts[status] = (counts[status] || 0) + 1;
+    return counts;
+  }, {}), [submissions]);
+
+  const submittedCount = statusCounts.SUBMITTED || 0;
+  const approvedCount = (statusCounts.APPROVED || 0) + (statusCounts.REVIEWED || 0);
+  const healthTotal = submittedCount + approvedCount;
+  const submittedPercent = getPercent(submittedCount, healthTotal);
+  const approvedPercent = getPercent(approvedCount, healthTotal);
+
+  const filingWorkshops = new Set(byOrg.map((item) => item.org_code).filter(Boolean)).size;
+  const latestSubmission = submissions[0];
+  const latestTemplate = templates[0];
+
+  const actionCards = isWS
+    ? [
+        { title: 'Open Assigned Forms', text: 'File pending workshop returns for the current period.', to: '/forms', label: 'Open Forms', image: '/quick-actions/templates.svg' },
+        { title: 'Submission History', text: 'Review drafts and submitted returns from your workshop.', to: '/submissions', label: 'View History', image: '/quick-actions/reports.svg' },
+        { title: 'Reports', text: 'Check submitted data and generated reports.', to: '/reports', label: 'Open Reports', image: '/quick-actions/reports.svg' },
+      ]
+    : [
+        { title: 'Create Template', text: 'Issue a new reporting format to workshops.', to: '/templates/new', label: 'Create', image: '/quick-actions/create-template.svg' },
+        { title: 'Templates', text: 'Manage draft and published reporting forms.', to: '/templates', label: 'Manage', image: '/quick-actions/templates.svg' },
+        { title: 'Reports', text: 'Generate scoped reports and analytics.', to: '/reports', label: 'Open Reports', image: '/quick-actions/reports.svg' },
+        { title: 'Audit Log', text: 'Track realtime system usage and write activity.', to: '/audit', label: 'Review', image: '/quick-actions/audit-log.svg' },
+      ];
 
   return (
     <AppLayout>
@@ -72,10 +92,10 @@ function Dashboard() {
         title={isRB ? 'Railway Board Dashboard' : isNR ? 'Zonal Dashboard' : 'Workshop Dashboard'}
         subtitle={
           isRB
-            ? `Track templates, submissions, workshops, and oversight actions across the ${user?.orgCode} command scope.`
+            ? `Monitor reporting readiness, templates, submissions, and workshop coverage across ${user?.orgCode}.`
             : isNR
-              ? `Monitor zone performance, workshop coverage, and reporting health for ${user?.orgCode}.`
-              : `View assigned forms, submission progress, and workshop response history for ${user?.orgCode}.`
+              ? `Track reporting progress and workshop readiness for ${user?.orgCode}.`
+              : `Manage assigned forms, drafts, and filing progress for ${user?.orgCode}.`
         }
         actions={(
           <>
@@ -85,158 +105,140 @@ function Dashboard() {
         )}
       />
 
-      <section className="hero-card card">
-        <div>
-          <p className="eyebrow">Live operational overview</p>
-          <h2>{isRB ? 'Board-level visibility across reporting lines' : isNR ? 'Zone-wide submission watch' : 'Workshop filing workspace'}</h2>
-          <p>
-            {isRB
-              ? 'Create and publish forms, inspect network activity, and keep reporting cycles moving from the Railway Board downward.'
-              : isNR
-                ? 'Manage zone templates, watch workshop-wise submission flow, and surface lagging units early.'
-                : 'Review assigned returns, open current forms quickly, and inspect your previously filed submissions in one place.'}
-          </p>
-        </div>
-        <div className="hero-badges">
-          <Badge label={`${publishedTemplates} published templates`} tone="success" />
-          <Badge label={`${reviewedSubmissions} reviewed submissions`} tone="default" />
-          <Badge label={`${summary?.workshops ?? workshopRows.length} workshops in scope`} tone="warning" />
-        </div>
-      </section>
 
-      <div className="card-grid">
-        <div className="card metric-card rail-metric">
-          <span>{isWS ? 'Assigned Forms' : 'Templates'}</span>
-          <strong>{isWS ? assignedForms.length : summary?.templates ?? 0}</strong>
-          <p>{isWS ? 'Open returns available for filing.' : 'Draft and published reporting formats.'}</p>
-        </div>
-        <div className="card metric-card rail-metric">
-          <span>{isWS ? 'Responses Filed' : 'Submissions Total'}</span>
-          <strong>{summary?.submissions ?? 0}</strong>
-          <p>{isWS ? 'Your workshop submission history.' : 'Returns visible in the current org scope.'}</p>
-        </div>
-        <div className="card metric-card rail-metric">
-          <span>{isWS ? 'Draft Responses' : 'Workshops'}</span>
-          <strong>{isWS ? ownDrafts : summary?.workshops ?? 0}</strong>
-          <p>{isWS ? 'Responses saved but not fully closed.' : 'Workshops under operational visibility.'}</p>
-        </div>
+      <div className="dashboard-standard-grid">
+        <StatCard
+          label={isWS ? 'Assigned Forms' : 'Templates'}
+          value={isWS ? assignedForms.length : summary?.templates ?? templates.length}
+          description={isWS ? 'Forms available for this workshop.' : 'Forms available in your command scope.'}
+          tone="templates"
+          icon="templates"
+        />
+        <StatCard
+          label="Submissions"
+          value={totalSubmissions}
+          description={isWS ? 'Workshop responses visible to you.' : 'Returns filed across the visible scope.'}
+          tone="submissions"
+          icon="submissions"
+        />
+        <StatCard
+          label={isWS ? 'Drafts' : 'Workshops'}
+          value={isWS ? statusCounts.DRAFT || 0 : workshopCount}
+          description={isWS ? 'Responses saved but not submitted.' : 'Workshop units under reporting visibility.'}
+          tone="workshops"
+          icon="workshops"
+        />
+        <StatCard
+          label={isWS ? 'Submitted' : 'Active Filing Units'}
+          value={isWS ? statusCounts.SUBMITTED || 0 : filingWorkshops}
+          description={isWS ? 'Returns submitted for review.' : 'Workshops with recent submission activity.'}
+          tone="active"
+          icon="active"
+        />
       </div>
 
-      {(isRB || isNR) ? (
-        <div className="dashboard-grid">
-          <div className="report-card">
-            <div className="card-heading">
-              <div>
-                <h3>Submission Per Workshop</h3>
-                <p>Current scoped filings by workshop.</p>
-              </div>
-              <Link to="/reports" className="inline-link">Detailed reports</Link>
-            </div>
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={byOrg}>
-                <XAxis dataKey="org_code" />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="submissions" fill="#C8102E" radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="report-card">
-            <div className="card-heading">
-              <div>
-                <h3>Submission Status Mix</h3>
-                <p>Draft, submitted, and reviewed distribution.</p>
-              </div>
-            </div>
-            <ResponsiveContainer width="100%" height={260}>
-              <PieChart>
-                <Pie data={statusCounts} dataKey="count" nameKey="status" outerRadius={88} innerRadius={48}>
-                  {statusCounts.map((entry, index) => <Cell key={entry.status} fill={STATUS_COLORS[index % STATUS_COLORS.length]} />)}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      ) : null}
-
-      {isWS ? (
-        <div className="dashboard-grid">
-          <div className="card">
-            <div className="card-heading">
-              <div>
-                <h3>Workshop Brief</h3>
-                <p>Current unit details and quick access actions.</p>
-              </div>
-              <Badge label={user?.orgCode || 'Workshop'} tone="success" />
-            </div>
-            <div className="detail-list">
-              <div className="detail-item"><span>Workshop</span><strong>{user?.orgCode}</strong></div>
-              <div className="detail-item"><span>Role</span><strong>{user?.roleLevel}</strong></div>
-              <div className="detail-item"><span>Assigned this period</span><strong>{assignedForms.length}</strong></div>
-              <div className="detail-item"><span>Total responses</span><strong>{submissions.length}</strong></div>
-            </div>
-          </div>
-          <Table
-            columns={[
-              { key: 'template_name', label: 'Assigned Form' },
-              { key: 'description', label: 'Description' },
-              { key: 'go', label: 'Open', render: (row) => <Link to={`/forms/${row.template_id}/fill`} className="inline-link">View Form</Link> },
-            ]}
-            rows={assignedForms.map((item) => ({ ...item, id: item.template_id }))}
-            emptyState={<EmptyState title="No assigned forms" message="This workshop currently has no pending assigned form for the selected period." />}
-          />
-        </div>
-      ) : (
-        <div className="dashboard-grid">
-          <Table
-            columns={[
-              { key: 'template_name', label: 'Template Name' },
-              { key: 'description', label: 'Description' },
-              { key: 'status', label: 'Status', render: (row) => <Badge label={row.status} tone={getStatusTone(row.status)} /> },
-              { key: 'go', label: 'Open', render: (row) => <Link to={`/templates/${row.template_id}`} className="inline-link">Open</Link> },
-            ]}
-            rows={templates.slice(0, 6).map((item) => ({ ...item, id: item.template_id }))}
-            emptyState={<EmptyState title="No templates yet" message="Create the first form template to begin rollout." />}
-          />
-          <Table
-            columns={[
-              { key: 'template_name', label: 'Template' },
-              { key: 'org_code', label: 'Workshop' },
-              { key: 'status', label: 'Status', render: (row) => <Badge label={row.status} tone={getStatusTone(row.status)} /> },
-              { key: 'go', label: 'Open', render: (row) => <Link to={`/submissions/${row.submission_id}`} className="inline-link">Inspect</Link> },
-            ]}
-            rows={submissions.slice(0, 6).map((item) => ({ ...item, id: item.submission_id }))}
-            emptyState={<EmptyState title="No submissions yet" message="Workshop submissions will appear here once the reporting cycle starts." />}
-          />
-        </div>
-      )}
-
-      {(isRB || isNR) ? (
-        <div className="card">
+      <div className="dashboard-standard-layout">
+        <section className="card dashboard-health-card">
           <div className="card-heading">
             <div>
-              <h3>{isRB ? 'Organization Coverage' : 'Workshop Directory'}</h3>
-              <p>{isRB ? 'Visible organizations across the reporting structure.' : 'Units operating under the current zone scope.'}</p>
+              <h3>Reporting Health</h3>
+              <p>Submitted and approved returns from current visible submissions.</p>
             </div>
-            <Link to="/admin/orgs" className="inline-link">{isRB ? 'Open organization desk' : 'Open workshop page'}</Link>
+            <Link to="/reports" className="inline-link dashboard-report-link">Open Reports</Link>
           </div>
-          <div className="workshop-directory">
-            {workshopRows.slice(0, 8).map((workshop) => (
-              <div key={workshop.org_id} className="directory-card">
-                <div className="directory-topline">
-                  <strong>{workshop.org_code}</strong>
-                  <Badge label={workshop.state || workshop.org_type} tone="default" />
-                </div>
-                <p>{workshop.org_desc || 'Workshop unit'}</p>
-                <div className="directory-meta">
-                  <span>{workshop.district || 'District not set'}</span>
-                  <span>{workshop.address || workshop.cum_code || 'Operational address pending'}</span>
-                </div>
+          <div className="dashboard-health-donut-layout">
+            <div className="dashboard-health-donut" style={{ background: getDonutGradient(submittedPercent, approvedPercent) }}>
+              <div>
+                <strong>{healthTotal}</strong>
+                <span>tracked</span>
               </div>
-            ))}
+            </div>
+            <div className="dashboard-health-legend">
+              <div>
+                <i className="submitted" />
+                <span>Submitted</span>
+                <strong>{submittedCount}</strong>
+                <Badge label={`${submittedPercent}%`} tone="warning" />
+              </div>
+              <div>
+                <i className="approved" />
+                <span>Approved</span>
+                <strong>{approvedCount}</strong>
+                <Badge label={`${approvedPercent}%`} tone="success" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="card dashboard-snapshot-card">
+          <div className="card-heading">
+            <div>
+              <h3>Scope Snapshot</h3>
+              <p>Latest records available in your reporting scope.</p>
+            </div>
+          </div>
+          <div className="dashboard-snapshot-list">
+            <div>
+              <span>Latest Template</span>
+              <strong>{latestTemplate?.template_name || 'No template yet'}</strong>
+              <p>{latestTemplate?.status || 'Status unavailable'}</p>
+            </div>
+            <div>
+              <span>Latest Submission</span>
+              <strong>{latestSubmission?.template_name || 'No submission yet'}</strong>
+              <p>{latestSubmission?.org_code || user?.orgCode || 'Workshop unavailable'}</p>
+            </div>
+            <div>
+              <span>Current Role</span>
+              <strong>{user?.roleName || user?.roleLevel}</strong>
+              <p>{user?.orgDesc || user?.orgCode}</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className="card dashboard-actions-card">
+        <div className="card-heading">
+          <div>
+            <h3>Quick Actions</h3>
+            <p>Common operational tasks for your current role.</p>
           </div>
         </div>
+                  <div className="quick-actions-grid">
+            {actionCards.map((action) => (
+              <Link key={action.title} to={action.to} className="quick-action-card">
+                <span className="quick-action-icon" aria-hidden="true">
+                  <img src={action.image} alt="" />
+                </span>
+                <span className="quick-action-arrow" aria-hidden="true">
+                  &gt;
+                </span>
+                <strong className="quick-action-title">{action.title}</strong>
+                <span className="quick-action-desc">{action.text}</span>
+                <span className="quick-action-button">{action.label}</span>
+              </Link>
+            ))}
+          </div>
+      </section>
+
+      {isWS && assignedForms.length > 0 ? (
+        <section className="card dashboard-actions-card">
+          <div className="card-heading">
+            <div>
+              <h3>Assigned Forms</h3>
+              <p>Forms ready for this workshop to complete.</p>
+            </div>
+          </div>
+          <div className="dashboard-action-grid">
+            {assignedForms.slice(0, 6).map((form) => (
+              <Link key={form.template_id} to={`/forms/${form.template_id}/fill`} className="dashboard-action-card">
+                <strong>{form.template_name}</strong>
+                <span>{form.description || 'Workshop return assigned for filing.'}</span>
+                <em>View Form</em>
+              </Link>
+            ))}
+          </div>
+        </section>
       ) : null}
     </AppLayout>
   );

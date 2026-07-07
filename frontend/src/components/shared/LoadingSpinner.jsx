@@ -4,7 +4,7 @@
  */
 function LoadingSpinner() {
   return (
-    <div className="loading-spinner" aria-label="Loading">
+    <div className="loading-spinner" role="status" aria-live="polite" aria-label="Loading">
       <div className="loading-wheel" />
       <span>Loading</span>
     </div>

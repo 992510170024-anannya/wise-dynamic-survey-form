@@ -63,15 +63,15 @@ function UserManager() {
       <div className="card-grid">
         <div className="card credential-card">
           <h3>Railway Board Admin</h3>
-          <p className="mono">demo_admin / password123</p>
+          <p className="mono">rb_admin / Admin@123</p>
         </div>
         <div className="card credential-card">
           <h3>Zonal Officer</h3>
-          <p className="mono">demo_zone / password123</p>
+          <p className="mono">zone_nr / Admin@123</p>
         </div>
         <div className="card credential-card">
           <h3>Workshop User</h3>
-          <p className="mono">demo_workshop / password123</p>
+          <p className="mono">workshop_judw / Admin@123</p>
         </div>
       </div>
 
