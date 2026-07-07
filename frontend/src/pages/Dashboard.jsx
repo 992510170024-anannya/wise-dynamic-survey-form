@@ -6,6 +6,7 @@ import Badge from '../components/shared/Badge.jsx';
 import Button from '../components/shared/Button.jsx';
 import StatCard from '../components/shared/StatCard.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useRole } from '../hooks/useRole.js';
 
 function getPercent(value, total) {
@@ -30,6 +31,7 @@ function getDonutGradient(submittedPercent, approvedPercent) {
  */
 function Dashboard() {
   const { api, user } = useAuth();
+  const { t } = useLanguage();
   const { isRB, isNR, isWS } = useRole();
   const [summary, setSummary] = useState(null);
   const [templates, setTemplates] = useState([]);
@@ -75,32 +77,32 @@ function Dashboard() {
 
   const actionCards = isWS
     ? [
-        { title: 'Open Assigned Forms', text: 'File pending workshop returns for the current period.', to: '/forms', label: 'Open Forms', image: '/quick-actions/templates.svg' },
-        { title: 'Submission History', text: 'Review drafts and submitted returns from your workshop.', to: '/submissions', label: 'View History', image: '/quick-actions/reports.svg' },
-        { title: 'Reports', text: 'Check submitted data and generated reports.', to: '/reports', label: 'Open Reports', image: '/quick-actions/reports.svg' },
+        { title: t('dashboard.openAssignedFormsTitle'), text: t('dashboard.openAssignedFormsText'), to: '/forms', label: t('dashboard.openForms'), image: '/quick-actions/templates.svg' },
+        { title: t('dashboard.submissionHistoryTitle'), text: t('dashboard.submissionHistoryText'), to: '/submissions', label: t('dashboard.viewHistory'), image: '/quick-actions/reports.svg' },
+        { title: t('dashboard.reportsActionTitle'), text: t('dashboard.reportsActionText'), to: '/reports', label: t('dashboard.openReports'), image: '/quick-actions/reports.svg' },
       ]
     : [
-        { title: 'Create Template', text: 'Issue a new reporting format to workshops.', to: '/templates/new', label: 'Create', image: '/quick-actions/create-template.svg' },
-        { title: 'Templates', text: 'Manage draft and published reporting forms.', to: '/templates', label: 'Manage', image: '/quick-actions/templates.svg' },
-        { title: 'Reports', text: 'Generate scoped reports and analytics.', to: '/reports', label: 'Open Reports', image: '/quick-actions/reports.svg' },
-        { title: 'Audit Log', text: 'Track realtime system usage and write activity.', to: '/audit', label: 'Review', image: '/quick-actions/audit-log.svg' },
+        { title: t('templatesPage.createTemplate'), text: t('dashboard.createTemplateText'), to: '/templates/new', label: t('dashboard.create'), image: '/quick-actions/create-template.svg' },
+        { title: t('templatesPage.title'), text: t('dashboard.templatesActionText'), to: '/templates', label: t('dashboard.manage'), image: '/quick-actions/templates.svg' },
+        { title: t('dashboard.reportsActionTitle'), text: t('dashboard.reportsAdminText'), to: '/reports', label: t('dashboard.openReports'), image: '/quick-actions/reports.svg' },
+        { title: t('sidebar.auditLog'), text: t('dashboard.auditLogText'), to: '/audit', label: t('dashboard.review'), image: '/quick-actions/audit-log.svg' },
       ];
 
   return (
     <AppLayout>
       <PageHeader
-        title={isRB ? 'Railway Board Dashboard' : isNR ? 'Zonal Dashboard' : 'Workshop Dashboard'}
+        title={isRB ? t('dashboard.titleRB') : isNR ? t('dashboard.titleNR') : t('dashboard.titleWS')}
         subtitle={
           isRB
-            ? `Monitor reporting readiness, templates, submissions, and workshop coverage across ${user?.orgCode}.`
+            ? t('dashboard.subtitleRB', { org: user?.orgCode })
             : isNR
-              ? `Track reporting progress and workshop readiness for ${user?.orgCode}.`
-              : `Manage assigned forms, drafts, and filing progress for ${user?.orgCode}.`
+              ? t('dashboard.subtitleNR', { org: user?.orgCode })
+              : t('dashboard.subtitleWS', { org: user?.orgCode })
         }
         actions={(
           <>
-            {!isWS ? <Link to="/templates/new"><Button>Create Template</Button></Link> : null}
-            {isWS ? <Link to="/forms"><Button>Open Assigned Forms</Button></Link> : null}
+            {!isWS ? <Link to="/templates/new"><Button>{t('dashboard.createTemplateAction')}</Button></Link> : null}
+            {isWS ? <Link to="/forms"><Button>{t('dashboard.openAssignedFormsAction')}</Button></Link> : null}
           </>
         )}
       />
@@ -108,30 +110,30 @@ function Dashboard() {
 
       <div className="dashboard-standard-grid">
         <StatCard
-          label={isWS ? 'Assigned Forms' : 'Templates'}
+          label={isWS ? t('dashboard.metricAssignedForms') : t('dashboard.metricTemplates')}
           value={isWS ? assignedForms.length : summary?.templates ?? templates.length}
-          description={isWS ? 'Forms available for this workshop.' : 'Forms available in your command scope.'}
+          description={isWS ? t('dashboard.metricAssignedHelp') : t('dashboard.metricTemplatesHelp')}
           tone="templates"
           icon="templates"
         />
         <StatCard
-          label="Submissions"
+          label={t('dashboard.metricSubmissionsTotal')}
           value={totalSubmissions}
-          description={isWS ? 'Workshop responses visible to you.' : 'Returns filed across the visible scope.'}
+          description={isWS ? t('dashboard.metricResponsesHelp') : t('dashboard.metricSubmissionsHelp')}
           tone="submissions"
           icon="submissions"
         />
         <StatCard
-          label={isWS ? 'Drafts' : 'Workshops'}
+          label={isWS ? t('dashboard.metricDraftResponses') : t('dashboard.metricWorkshops')}
           value={isWS ? statusCounts.DRAFT || 0 : workshopCount}
-          description={isWS ? 'Responses saved but not submitted.' : 'Workshop units under reporting visibility.'}
+          description={isWS ? t('dashboard.metricDraftHelp') : t('dashboard.metricWorkshopsHelp')}
           tone="workshops"
           icon="workshops"
         />
         <StatCard
-          label={isWS ? 'Submitted' : 'Active Filing Units'}
+          label={isWS ? t('dashboard.submitted') : t('dashboard.activeFilingUnits')}
           value={isWS ? statusCounts.SUBMITTED || 0 : filingWorkshops}
-          description={isWS ? 'Returns submitted for review.' : 'Workshops with recent submission activity.'}
+          description={isWS ? t('dashboard.submittedHelp') : t('dashboard.activeFilingUnitsHelp')}
           tone="active"
           icon="active"
         />
@@ -141,28 +143,28 @@ function Dashboard() {
         <section className="card dashboard-health-card">
           <div className="card-heading">
             <div>
-              <h3>Reporting Health</h3>
-              <p>Submitted and approved returns from current visible submissions.</p>
+              <h3>{t('dashboard.reportingHealthTitle')}</h3>
+              <p>{t('dashboard.reportingHealthMessage')}</p>
             </div>
-            <Link to="/reports" className="inline-link dashboard-report-link">Open Reports</Link>
+            <Link to="/reports" className="inline-link dashboard-report-link">{t('dashboard.openReports')}</Link>
           </div>
           <div className="dashboard-health-donut-layout">
             <div className="dashboard-health-donut" style={{ background: getDonutGradient(submittedPercent, approvedPercent) }}>
               <div>
                 <strong>{healthTotal}</strong>
-                <span>tracked</span>
+                <span>{t('dashboard.tracked')}</span>
               </div>
             </div>
             <div className="dashboard-health-legend">
               <div>
                 <i className="submitted" />
-                <span>Submitted</span>
+                <span>{t('dashboard.submitted')}</span>
                 <strong>{submittedCount}</strong>
                 <Badge label={`${submittedPercent}%`} tone="warning" />
               </div>
               <div>
                 <i className="approved" />
-                <span>Approved</span>
+                <span>{t('dashboard.approved')}</span>
                 <strong>{approvedCount}</strong>
                 <Badge label={`${approvedPercent}%`} tone="success" />
               </div>
@@ -173,23 +175,23 @@ function Dashboard() {
         <section className="card dashboard-snapshot-card">
           <div className="card-heading">
             <div>
-              <h3>Scope Snapshot</h3>
-              <p>Latest records available in your reporting scope.</p>
+              <h3>{t('dashboard.scopeSnapshotTitle')}</h3>
+              <p>{t('dashboard.scopeSnapshotMessage')}</p>
             </div>
           </div>
           <div className="dashboard-snapshot-list">
             <div>
-              <span>Latest Template</span>
-              <strong>{latestTemplate?.template_name || 'No template yet'}</strong>
-              <p>{latestTemplate?.status || 'Status unavailable'}</p>
+              <span>{t('dashboard.latestTemplate')}</span>
+              <strong>{latestTemplate?.template_name || t('dashboard.noTemplateYet')}</strong>
+              <p>{latestTemplate?.status || t('dashboard.statusUnavailable')}</p>
             </div>
             <div>
-              <span>Latest Submission</span>
-              <strong>{latestSubmission?.template_name || 'No submission yet'}</strong>
-              <p>{latestSubmission?.org_code || user?.orgCode || 'Workshop unavailable'}</p>
+              <span>{t('dashboard.latestSubmission')}</span>
+              <strong>{latestSubmission?.template_name || t('dashboard.noSubmissionYet')}</strong>
+              <p>{latestSubmission?.org_code || user?.orgCode || t('dashboard.workshopUnavailable')}</p>
             </div>
             <div>
-              <span>Current Role</span>
+              <span>{t('dashboard.currentRole')}</span>
               <strong>{user?.roleName || user?.roleLevel}</strong>
               <p>{user?.orgDesc || user?.orgCode}</p>
             </div>
@@ -200,8 +202,8 @@ function Dashboard() {
       <section className="card dashboard-actions-card">
         <div className="card-heading">
           <div>
-            <h3>Quick Actions</h3>
-            <p>Common operational tasks for your current role.</p>
+            <h3>{t('dashboard.quickActionsTitle')}</h3>
+            <p>{t('dashboard.quickActionsMessage')}</p>
           </div>
         </div>
                   <div className="quick-actions-grid">
@@ -225,16 +227,16 @@ function Dashboard() {
         <section className="card dashboard-actions-card">
           <div className="card-heading">
             <div>
-              <h3>Assigned Forms</h3>
-              <p>Forms ready for this workshop to complete.</p>
+              <h3>{t('dashboard.assignedFormsTitle')}</h3>
+              <p>{t('dashboard.assignedFormsMessage')}</p>
             </div>
           </div>
           <div className="dashboard-action-grid">
             {assignedForms.slice(0, 6).map((form) => (
               <Link key={form.template_id} to={`/forms/${form.template_id}/fill`} className="dashboard-action-card">
                 <strong>{form.template_name}</strong>
-                <span>{form.description || 'Workshop return assigned for filing.'}</span>
-                <em>View Form</em>
+                <span>{form.description || t('dashboard.workshopReturnAssigned')}</span>
+                <em>{t('dashboard.viewForm')}</em>
               </Link>
             ))}
           </div>

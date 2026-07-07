@@ -7,17 +7,18 @@ import FieldTypeIcon from '../../components/forms/FieldTypeIcon.jsx';
 import Badge from '../../components/shared/Badge.jsx';
 import Button from '../../components/shared/Button.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 
 const FIELD_LIBRARY = [
-  { type: 'text', label: 'Text' },
-  { type: 'textarea', label: 'Text Area' },
-  { type: 'number', label: 'Number' },
-  { type: 'email', label: 'Email' },
-  { type: 'date', label: 'Date' },
-  { type: 'radio', label: 'Radio' },
-  { type: 'checkbox', label: 'Checkbox' },
-  { type: 'multi_select', label: 'Multi Select' },
-  { type: 'file_upload', label: 'File Upload' },
+  { type: 'text', labelKey: 'ui.templateBuilderText' },
+  { type: 'textarea', labelKey: 'ui.templateBuilderTextArea' },
+  { type: 'number', labelKey: 'ui.templateBuilderNumber' },
+  { type: 'email', labelKey: 'ui.templateBuilderEmail' },
+  { type: 'date', labelKey: 'ui.templateBuilderDate' },
+  { type: 'radio', labelKey: 'ui.templateBuilderRadio' },
+  { type: 'checkbox', labelKey: 'ui.templateBuilderCheckbox' },
+  { type: 'multi_select', labelKey: 'ui.templateBuilderMultiSelect' },
+  { type: 'file_upload', labelKey: 'ui.templateBuilderFileUpload' },
 ];
 
 function createBlankField() {
@@ -35,6 +36,7 @@ function createBlankField() {
 
 function TemplateBuilder({ editMode = false }) {
   const { api } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const { id } = useParams();
   const [template, setTemplate] = useState({ template_name: '', description: '', status: 'DRAFT', version: 1 });
@@ -87,7 +89,8 @@ function TemplateBuilder({ editMode = false }) {
   }
 
   function addFieldByType(fieldType) {
-    const label = FIELD_LIBRARY.find((item) => item.type === fieldType)?.label || 'Field';
+    const labelKey = FIELD_LIBRARY.find((item) => item.type === fieldType)?.labelKey;
+    const label = labelKey ? t(labelKey) : t('ui.field');
     const nextField = {
       ...createBlankField(),
       field_type: fieldType,
@@ -124,11 +127,11 @@ function TemplateBuilder({ editMode = false }) {
 
     try {
       if (!payload.template_name.trim()) {
-        throw new Error('Template name is required.');
+        throw new Error(t('ui.templateNameRequired'));
       }
 
       if (payload.fields.length === 0) {
-        throw new Error('Add at least one field before saving the template.');
+        throw new Error(t('ui.addOneField'));
       }
 
       let templateId = id;
@@ -148,7 +151,7 @@ function TemplateBuilder({ editMode = false }) {
         const audienceTargets = publishAudience === 'all' ? orgs.map((org) => org.org_id) : selectedTargets;
 
         if (audienceTargets.length === 0) {
-          throw new Error('Select at least one workshop before publishing.');
+          throw new Error(t('templatesBuilder.selectAtLeastOneWorkshop'));
         }
 
         const targetResponse = await api.post(`/api/templates/${templateId}/targets`, {
@@ -168,7 +171,7 @@ function TemplateBuilder({ editMode = false }) {
 
       navigate(`/templates/${templateId}/edit`, { replace: true });
     } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || requestError.message || 'Unable to save template.');
+      setError(requestError.response?.data?.error?.message || requestError.message || t('ui.unableSaveTemplate'));
     } finally {
       setSaving(false);
     }
@@ -177,15 +180,15 @@ function TemplateBuilder({ editMode = false }) {
   return (
     <AppLayout>
       <PageHeader
-        title={editMode ? 'Template Builder' : 'New Template'}
-        subtitle="Create form fields, reorder them by drag-and-drop, then save as draft or publish to all workshops or a custom set."
+        title={editMode ? t('templatesBuilder.editTitle') : t('templatesBuilder.newTitle')}
+        subtitle={t('templatesBuilder.subtitle')}
         actions={(
           <div className="toolbar-actions">
             <Button variant="secondary" onClick={() => persistTemplate(false)} disabled={saving}>
-              {saving ? 'Saving...' : 'Save Draft'}
+              {saving ? t('templatesBuilder.saving') : t('templatesBuilder.saveDraft')}
             </Button>
             <Button onClick={() => setShowPublishPanel((current) => !current)} disabled={saving}>
-              Save & Publish
+              {t('templatesBuilder.savePublish')}
             </Button>
           </div>
         )}
@@ -195,16 +198,16 @@ function TemplateBuilder({ editMode = false }) {
         <div className="card publish-dropdown-card">
           <div className="card-heading">
             <div>
-              <h3>Publish Audience</h3>
-              <p>Choose whether this template should go to every workshop or only a selected set.</p>
+              <h3>{t('templatesBuilder.publishAudienceTitle')}</h3>
+              <p>{t('templatesBuilder.publishAudienceMessage')}</p>
             </div>
           </div>
           <div className="publish-choice-row">
             <button type="button" className={`publish-choice-pill ${publishAudience === 'all' ? 'active' : ''}`.trim()} onClick={() => setPublishAudience('all')}>
-              All Workshops
+              {t('templatesBuilder.allWorkshops')}
             </button>
             <button type="button" className={`publish-choice-pill ${publishAudience === 'custom' ? 'active' : ''}`.trim()} onClick={() => setPublishAudience('custom')}>
-              Custom Selection
+              {t('templatesBuilder.customSelection')}
             </button>
           </div>
           {publishAudience === 'custom' ? (
@@ -224,40 +227,40 @@ function TemplateBuilder({ editMode = false }) {
               ))}
             </div>
           ) : (
-            <div className="summary-card">This template will be published to all visible workshop units.</div>
+            <div className="summary-card">{t('templatesBuilder.publishAllMessage')}</div>
           )}
           <div className="toolbar-actions">
-            <Button variant="ghost" onClick={() => setShowPublishPanel(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setShowPublishPanel(false)}>{t('ui.cancelPublish')}</Button>
             <Button onClick={() => persistTemplate(true)} disabled={saving}>
-              {saving ? 'Publishing...' : 'Publish Template'}
+              {saving ? t('templatesBuilder.publishing') : t('templatesBuilder.publishTemplate')}
             </Button>
           </div>
         </div>
       ) : null}
       <div className="template-title-card card">
-        <label>Template name<input value={template.template_name} onChange={(event) => setTemplate({ ...template, template_name: event.target.value })} /></label>
-        <label>Description<textarea value={template.description || ''} onChange={(event) => setTemplate({ ...template, description: event.target.value })} /></label>
+        <label>{t('ui.templateName')}<input value={template.template_name} onChange={(event) => setTemplate({ ...template, template_name: event.target.value })} /></label>
+        <label>{t('ui.description')}<textarea value={template.description || ''} onChange={(event) => setTemplate({ ...template, description: event.target.value })} /></label>
       </div>
       <div className="template-builder-grid">
         <section className="builder-panel">
           <div className="field-library-card">
             <div className="card-heading">
               <div>
-                <h3>Field Palette</h3>
-                <p>Choose from the common controls used in Railway Board reporting formats.</p>
+                <h3>{t('templatesBuilder.fieldPaletteTitle')}</h3>
+                <p>{t('templatesBuilder.fieldPaletteMessage')}</p>
               </div>
             </div>
             <div className="field-library-grid">
               {FIELD_LIBRARY.map((item) => (
                 <button key={item.type} type="button" className="field-library-item" onClick={() => addFieldByType(item.type)}>
                   <FieldTypeIcon type={item.type} />
-                  <span>{item.label}</span>
+                  <span>{t(item.labelKey)}</span>
                 </button>
               ))}
             </div>
           </div>
           <div className="section-title-row">
-            <h2>Added Fields</h2>
+            <h2>{t('templatesBuilder.addedFields')}</h2>
           </div>
           {fields.map((field) => (
             <div
@@ -275,10 +278,10 @@ function TemplateBuilder({ editMode = false }) {
               <div className="field-row-drag">::</div>
               <FieldTypeIcon type={field.field_type} />
               <div className="field-row-main" onClick={() => setActiveFieldId(field.localId)} role="presentation">
-                <strong>{field.field_label || 'Untitled field'}</strong>
-                <span className="mono">{field.field_key || 'field_key'}</span>
+                <strong>{field.field_label || t('ui.untitledField')}</strong>
+                <span className="mono">{field.field_key || t('ui.fieldKey')}</span>
               </div>
-              {field.is_required ? <Badge label="Required" tone="warning" /> : null}
+              {field.is_required ? <Badge label={t('fieldBuilder.required')} tone="warning" /> : null}
               <button type="button" className="icon-button" onClick={() => setFields((current) => current.filter((item) => item.localId !== field.localId))}>x</button>
             </div>
           ))}
@@ -290,9 +293,9 @@ function TemplateBuilder({ editMode = false }) {
               onChange={updateFieldDraft}
             />
           ) : (
-            <div className="editor-placeholder"><h3>Field Editor</h3><p>Select a field to configure label, validations, and options.</p></div>
+            <div className="editor-placeholder"><h3>{t('templatesBuilder.fieldEditorTitle')}</h3><p>{t('templatesBuilder.fieldEditorMessage')}</p></div>
           )}
-          {assignments.length > 0 ? <div className="assignment-list"><h3>Assigned Workshops</h3>{assignments.map((assignment) => <Badge key={assignment.target_id} label={assignment.org_code} tone="success" />)}</div> : null}
+          {assignments.length > 0 ? <div className="assignment-list"><h3>{t('templateDetail.assignedWorkshops')}</h3>{assignments.map((assignment) => <Badge key={assignment.target_id} label={assignment.org_code} tone="success" />)}</div> : null}
         </section>
       </div>
     </AppLayout>

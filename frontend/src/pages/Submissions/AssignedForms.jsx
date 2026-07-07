@@ -43,21 +43,21 @@ function AssignedForms() {
       />
       <div className="card-grid">
         <div className="card metric-card rail-metric">
-          <span>Workshop</span>
+          <span>{t('assignedForms.workshop')}</span>
           <strong>{user?.orgCode}</strong>
-          <p>Current logged-in workshop scope.</p>
+          <p>{t('ui.currentWorkshopScope')}</p>
         </div>
         <div className="card metric-card rail-metric">
-          <span>Assigned</span>
+          <span>{t('assignedForms.assigned')}</span>
           <strong>{templates.length}</strong>
-          <p>Forms pending for the selected month and year.</p>
+          <p>{t('assignedForms.assignedHelp')}</p>
         </div>
       </div>
       <Table
         columns={[
-          { key: 'template_name', label: 'Form Name' },
-          { key: 'description', label: 'Details' },
-          { key: 'go', label: 'Open', render: (row) => <Link to={`/forms/${row.template_id}/fill`}><Button>View Form</Button></Link> },
+          { key: 'template_name', label: t('assignedForms.formName') },
+          { key: 'description', label: t('assignedForms.details') },
+          { key: 'go', label: t('ui.open'), render: (row) => <Link to={`/forms/${row.template_id}/fill`}><Button>{t('assignedForms.viewForm')}</Button></Link> },
         ]}
         rows={templates.map((item) => ({ ...item, id: item.template_id }))}
         emptyState={<EmptyState title={t('assignedForms.noPending')} message={t('assignedForms.noPending')} />}

@@ -6,6 +6,7 @@ import EmptyState from '../../components/shared/EmptyState.jsx';
 import Table from '../../components/shared/Table.jsx';
 import { reportApi } from '../../api/reportapi.js';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 
 const STATUS_OPTIONS = ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED'];
 
@@ -16,7 +17,7 @@ function getErrorMessage(error, fallback) {
     || fallback;
 }
 
-function formatReportValue(value, key) {
+function formatReportValue(value, key, t) {
   if (value === undefined || value === null || value === '') {
     return '-';
   }
@@ -26,11 +27,11 @@ function formatReportValue(value, key) {
   }
 
   if (value === true || value === 'true') {
-    return 'Yes';
+    return t('ui.yes');
   }
 
   if (value === false || value === 'false') {
-    return 'No';
+    return t('ui.no');
   }
 
   return String(value);
@@ -115,11 +116,11 @@ function getScatterPreviewRows(recommendation, summary, fallbackRows) {
   }));
 }
 
-function renderSuggestionPreview(recommendation, summary) {
+function renderSuggestionPreview(recommendation, summary, t) {
   const rows = getSuggestionPreviewRows(recommendation, summary).slice(0, 8);
 
   if (rows.length === 0) {
-    return <p className="ai-preview-empty">No aggregated preview data available for this recommendation.</p>;
+    return <p className="ai-preview-empty">{t('ui.noPreviewData')}</p>;
   }
 
   const values = rows.map((row) => Number(row.count) || 0);
@@ -264,6 +265,7 @@ function renderSuggestionPreview(recommendation, summary) {
 
 function ReportDashboard() {
   const { api } = useAuth();
+  const { t } = useLanguage();
   const reports = useMemo(() => reportApi(api), [api]);
   const [templates, setTemplates] = useState([]);
   const [templateId, setTemplateId] = useState('');
@@ -297,7 +299,7 @@ function ReportDashboard() {
         }
       } catch (requestError) {
         if (active) {
-          setError(getErrorMessage(requestError, 'Unable to load report templates.'));
+          setError(getErrorMessage(requestError, t('ui.unableLoadTemplates')));
         }
       } finally {
         if (active) {
@@ -357,7 +359,7 @@ function ReportDashboard() {
         }
       } catch (requestError) {
         if (active) {
-          setError(getErrorMessage(requestError, 'Unable to load report fields.'));
+          setError(getErrorMessage(requestError, t('ui.unableLoadFields')));
         }
       } finally {
         if (active) {
@@ -377,9 +379,9 @@ function ReportDashboard() {
     () => columns.map((column) => ({
       key: column.key,
       label: column.label,
-      render: (row) => formatReportValue(row[column.key], column.key),
+      render: (row) => formatReportValue(row[column.key], column.key, t),
     })),
-    [columns]
+    [columns, t]
   );
 
   function updateFilter(fieldKey, value) {
@@ -411,12 +413,12 @@ function ReportDashboard() {
 
   async function generateReport() {
     if (!templateId) {
-      setError('Please select a template.');
+      setError(t('ui.pleaseSelectTemplate'));
       return;
     }
 
     if (fields.length > 0 && selectedFields.length === 0) {
-      setError('Please select at least one field.');
+      setError(t('ui.pleaseSelectField'));
       return;
     }
 
@@ -429,7 +431,7 @@ function ReportDashboard() {
       setColumns(response.columns || []);
       setReportRows(response.rows || response.data || []);
     } catch (requestError) {
-      setError(getErrorMessage(requestError, 'Unable to generate report.'));
+      setError(getErrorMessage(requestError, t('ui.unableGenerateReport')));
       setColumns([]);
       setReportRows([]);
     } finally {
@@ -439,7 +441,7 @@ function ReportDashboard() {
 
   async function suggestChartsWithAi() {
     if (!templateId) {
-      setAiError('Please select a template before asking for chart suggestions.');
+      setAiError(t('ui.selectTemplateBeforeAi'));
       return;
     }
 
@@ -452,7 +454,7 @@ function ReportDashboard() {
       setActiveSuggestionIndex(0);
     } catch (requestError) {
       setAiSuggestions(null);
-      setAiError(getErrorMessage(requestError, 'Unable to suggest charts right now.'));
+      setAiError(getErrorMessage(requestError, t('ui.unableSuggestCharts')));
     } finally {
       setLoading('');
     }
@@ -460,7 +462,7 @@ function ReportDashboard() {
 
   function downloadCSV() {
     if (reportRows.length === 0 || columns.length === 0) {
-      setError('No report data available to download.');
+      setError(t('ui.noDataDownload'));
       return;
     }
 
@@ -469,7 +471,7 @@ function ReportDashboard() {
       ...reportRows.map((row) => columns
         .map((column) => {
           const value = column.key === 'submitted_at'
-            ? formatReportValue(row[column.key], column.key).replace(/^-$/, '')
+            ? formatReportValue(row[column.key], column.key, t).replace(/^-$/, '')
             : row[column.key];
           return escapeCsvValue(value);
         })
@@ -538,11 +540,11 @@ function ReportDashboard() {
   return (
     <AppLayout>
       <PageHeader
-        title="Reports"
-        subtitle="Generate scoped reports from submitted workshop data."
+        title={t('reportsPage.title')}
+        subtitle={t('ui.reportsGenerateSubtitle')}
         actions={(
           <Button variant="secondary" onClick={downloadCSV} disabled={reportRows.length === 0}>
-            Download CSV
+            {t('ui.downloadCsv')}
           </Button>
         )}
       />
@@ -552,14 +554,14 @@ function ReportDashboard() {
       <div className="card report-card report-controls">
         <div className="filter-toolbar">
           <div className="filter-group grow">
-            <label htmlFor="report-template">Template</label>
+            <label htmlFor="report-template">{t('ui.template')}</label>
             <select
               id="report-template"
               value={templateId}
               onChange={(event) => setTemplateId(event.target.value)}
               disabled={busy}
             >
-              <option value="">Select Template</option>
+              <option value="">{t('ui.selectTemplate')}</option>
               {templates.map((template) => (
                 <option key={template.template_id} value={template.template_id}>
                   {template.template_name}
@@ -569,14 +571,14 @@ function ReportDashboard() {
           </div>
 
           <div className="filter-group grow">
-            <label htmlFor="report-workshop">Workshop</label>
+            <label htmlFor="report-workshop">{t('ui.workshop')}</label>
             <select
               id="report-workshop"
               value={selectedWorkshop}
               onChange={(event) => setSelectedWorkshop(event.target.value)}
               disabled={!templateId || busy}
             >
-              <option value="">All Workshops</option>
+              <option value="">{t('ui.allWorkshops')}</option>
               {workshops.map((workshop) => (
                 <option key={workshop.org_id} value={workshop.org_id}>
                   {workshop.org_code} - {workshop.org_desc}
@@ -586,31 +588,31 @@ function ReportDashboard() {
           </div>
 
           <div className="filter-group compact">
-            <label htmlFor="report-month">Month</label>
+            <label htmlFor="report-month">{t('ui.month')}</label>
             <select
               id="report-month"
               value={periodMonth}
               onChange={(event) => setPeriodMonth(event.target.value)}
               disabled={busy}
             >
-              <option value="">Month</option>
-              <option value="1">January</option>
-              <option value="2">February</option>
-              <option value="3">March</option>
-              <option value="4">April</option>
-              <option value="5">May</option>
-              <option value="6">June</option>
-              <option value="7">July</option>
-              <option value="8">August</option>
-              <option value="9">September</option>
-              <option value="10">October</option>
-              <option value="11">November</option>
-              <option value="12">December</option>
+              <option value="">{t('ui.month')}</option>
+              <option value="1">{t('ui.january')}</option>
+              <option value="2">{t('ui.february')}</option>
+              <option value="3">{t('ui.march')}</option>
+              <option value="4">{t('ui.april')}</option>
+              <option value="5">{t('ui.may')}</option>
+              <option value="6">{t('ui.june')}</option>
+              <option value="7">{t('ui.july')}</option>
+              <option value="8">{t('ui.august')}</option>
+              <option value="9">{t('ui.september')}</option>
+              <option value="10">{t('ui.october')}</option>
+              <option value="11">{t('ui.november')}</option>
+              <option value="12">{t('ui.december')}</option>
             </select>
           </div>
 
           <div className="filter-group compact">
-            <label htmlFor="report-year">Year</label>
+            <label htmlFor="report-year">{t('ui.year')}</label>
             <input
               id="report-year"
               type="number"
@@ -627,14 +629,14 @@ function ReportDashboard() {
           </div>
 
           <div className="filter-group">
-            <label htmlFor="report-status">Status</label>
+            <label htmlFor="report-status">{t('ui.status')}</label>
             <select
               id="report-status"
               value={status}
               onChange={(event) => setStatus(event.target.value)}
               disabled={busy}
             >
-              <option value="">All</option>
+              <option value="">{t('ui.all')}</option>
               {STATUS_OPTIONS.map((option) => (
                 <option key={option} value={option}>{option}</option>
               ))}
@@ -642,10 +644,10 @@ function ReportDashboard() {
           </div>
 
           <Button onClick={generateReport} disabled={!templateId || busy}>
-            {loading === 'report' ? 'Generating...' : 'Generate'}
+            {loading === 'report' ? t('ui.generating') : t('ui.generate')}
           </Button>
           <Button variant="secondary" onClick={suggestChartsWithAi} disabled={!templateId || busy}>
-            {loading === 'ai' ? 'Suggesting...' : 'Suggest Charts with AI'}
+            {loading === 'ai' ? t('ui.suggesting') : t('ui.suggestCharts')}
           </Button>
         </div>
       </div>
@@ -656,9 +658,12 @@ function ReportDashboard() {
         <div className="card report-card ai-report-panel">
           <div className="card-heading">
             <div>
-              <h3>AI Chart Suggestions</h3>
+              <h3>{t('ui.aiChartSuggestions')}</h3>
               <p>
-                {aiSuggestions.source === 'huggingface' ? 'Hugging Face assisted' : 'Rule-based fallback'} suggestions from {aiSuggestions.submissionCount || 0} scoped submissions
+                {t('ui.aiSuggestionSummary', {
+                  source: aiSuggestions.source === 'huggingface' ? t('ui.huggingFaceAssisted') : t('ui.ruleBasedFallback'),
+                  count: aiSuggestions.submissionCount || 0,
+                })}
               </p>
             </div>
             {aiSuggestions.model ? <span className="ai-source-badge">{aiSuggestions.model}</span> : null}
@@ -682,7 +687,7 @@ function ReportDashboard() {
                     className={`ai-suggestion-card ${index === activeSuggestionIndex ? 'active' : ''}`}
                     onClick={() => setActiveSuggestionIndex(index)}
                   >
-                    <span>{recommendation.chartType || 'chart'}</span>
+                    <span>{recommendation.chartType || t('ui.chart')}</span>
                     <strong>{recommendation.title}</strong>
                     <small>{renderChartMeta(recommendation)}</small>
                   </button>
@@ -692,16 +697,16 @@ function ReportDashboard() {
               <div className="ai-suggestion-detail">
                 <h4>{activeRecommendation?.title}</h4>
                 <p>{activeRecommendation?.reason}</p>
-                {renderSuggestionPreview(activeRecommendation, aiSuggestions.analyticsSummary)}
+                {renderSuggestionPreview(activeRecommendation, aiSuggestions.analyticsSummary, t)}
                 <div className="ai-axis-grid">
-                  <span>X Axis<strong>{activeRecommendation?.xAxis || '-'}</strong></span>
-                  <span>Y Axis<strong>{activeRecommendation?.yAxis || '-'}</strong></span>
-                  <span>Fields<strong>{(activeRecommendation?.fields || []).join(', ') || '-'}</strong></span>
+                  <span>{t('ui.xAxis')}<strong>{activeRecommendation?.xAxis || '-'}</strong></span>
+                  <span>{t('ui.yAxis')}<strong>{activeRecommendation?.yAxis || '-'}</strong></span>
+                  <span>{t('ui.fields')}<strong>{(activeRecommendation?.fields || []).join(', ') || '-'}</strong></span>
                 </div>
               </div>
             </div>
           ) : (
-            <p className="report-panel-empty">No chart suggestions are available for the selected filters.</p>
+            <p className="report-panel-empty">{t('ui.noChartSuggestions')}</p>
           )}
 
           {aiSuggestions.insights?.length > 0 ? (
@@ -718,15 +723,15 @@ function ReportDashboard() {
         <div className="card report-card">
           <div className="card-heading">
             <div>
-              <h3>Field Columns</h3>
-              <p>{selectedFields.length} selected</p>
+              <h3>{t('ui.fieldColumns')}</h3>
+              <p>{t('ui.selectedCount', { count: selectedFields.length })}</p>
             </div>
             <Button
               variant="ghost"
               onClick={() => setSelectedFields(allFieldsSelected ? [] : fields.map((field) => field.field_key))}
               disabled={fields.length === 0 || busy}
             >
-              {allFieldsSelected ? 'Clear' : 'All'}
+              {allFieldsSelected ? t('ui.clear') : t('ui.all')}
             </Button>
           </div>
 
@@ -745,18 +750,18 @@ function ReportDashboard() {
               ))}
             </div>
           ) : (
-            <p className="report-panel-empty">{loading === 'template' ? 'Loading fields...' : 'Select a template.'}</p>
+            <p className="report-panel-empty">{loading === 'template' ? t('ui.loadingFields') : t('ui.selectATemplate')}</p>
           )}
         </div>
 
         <div className="card report-card">
           <div className="card-heading">
             <div>
-              <h3>Field Filters</h3>
-              <p>{Object.keys(cleanFilters(filters)).length} active</p>
+              <h3>{t('ui.fieldFilters')}</h3>
+              <p>{t('ui.activeCount', { count: Object.keys(cleanFilters(filters)).length })}</p>
             </div>
             <Button variant="ghost" onClick={() => setFilters({})} disabled={Object.keys(cleanFilters(filters)).length === 0 || busy}>
-              Clear
+              {t('ui.clear')}
             </Button>
           </div>
 
@@ -770,7 +775,7 @@ function ReportDashboard() {
               ))}
             </div>
           ) : (
-            <p className="report-panel-empty">{loading === 'template' ? 'Loading filters...' : 'Select a template.'}</p>
+            <p className="report-panel-empty">{loading === 'template' ? t('ui.loadingFilters') : t('ui.selectATemplate')}</p>
           )}
         </div>
       </div>
@@ -780,10 +785,10 @@ function ReportDashboard() {
           <table className="report-table transpose-table">
             <thead>
               <tr>
-                <th>Field</th>
+                <th>{t('ui.field')}</th>
                 {reportRows.map((row, index) => (
                   <th key={index}>
-                    {row.workshop_code || `Workshop ${index + 1}`}
+                    {row.workshop_code || t('ui.workshopWithNumber', { number: index + 1 })}
                   </th>
                 ))}
               </tr>
@@ -800,7 +805,8 @@ function ReportDashboard() {
                     <td key={index}>
                       {formatReportValue(
                         row[column.key],
-                        column.key
+                        column.key,
+                        t
                       )}
                     </td>
                   ))}
@@ -810,7 +816,7 @@ function ReportDashboard() {
           </table>
         </div>
       ) : (
-        <EmptyState title="No report data" message="No submissions match the selected report filters." />
+        <EmptyState title={t('ui.noReportData')} message={t('ui.noReportDataMessage')} />
       )}
     </AppLayout>
   );

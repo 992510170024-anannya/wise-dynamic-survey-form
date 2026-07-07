@@ -47,7 +47,7 @@ function TopBar() {
                 }}
                 className="topbar-menu-button"
               >
-                Profile
+                {t('ui.profile')}
               </button>
 
               <button
@@ -58,7 +58,7 @@ function TopBar() {
                 }}
                 className="topbar-menu-button"
               >
-                Change Password
+                {t('ui.changePassword')}
               </button>
 
               <button

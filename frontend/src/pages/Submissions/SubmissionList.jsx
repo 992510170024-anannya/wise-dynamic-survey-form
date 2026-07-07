@@ -111,7 +111,7 @@ function SubmissionList() {
           { key: 'template_name', label: t('submissionsPage.template') },
           { key: 'org_code', label: t('submissionsPage.workshop') },
           { key: 'period', label: t('submissionsPage.period'), render: (row) => `${row.period_month || '-'} / ${row.period_year || '-'}` },
-          { key: 'status', label: t('submissionsPage.status'), render: (row) => <Badge label={row.status} tone={getSubmissionTone(row.status)} /> },
+          { key: 'status', label: t('submissionsPage.statusLabel'), render: (row) => <Badge label={row.status} tone={getSubmissionTone(row.status)} /> },
           { key: 'go', label: t('submissionsPage.open'), render: (row) => <Link to={`/submissions/${row.submission_id}`} className="inline-link">{t('submissionsPage.open')}</Link> },
         ]}
         rows={filteredRows}

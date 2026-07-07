@@ -48,7 +48,7 @@ function ChangePassword() {
     <>
       <PageHeader
         title={t('changePassword.title')}
-        subtitle="Update your account password to continue using WISE securely."
+        subtitle={t('ui.changePasswordSubtitle')}
       />
 
       <div
@@ -63,10 +63,9 @@ function ChangePassword() {
             marginBottom: '1.5rem',
           }}
         >
-          <h3>Account Security</h3>
+          <h3>{t('ui.accountSecurity')}</h3>
           <p>
-            For security reasons, choose a strong password
-            and do not share it with anyone.
+            {t('ui.accountSecurityCopy')}
           </p>
         </div>
 
@@ -160,7 +159,7 @@ function ChangePassword() {
               variant="secondary"
               onClick={() => navigate('/dashboard')}
             >
-              Cancel
+              {t('ui.changePasswordCancel')}
             </Button>
           </div>
         </form>

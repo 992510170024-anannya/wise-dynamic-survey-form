@@ -5,36 +5,6 @@ import LanguageSelector from '../components/layout/LanguageSelector.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 
-const PORTAL_SECTIONS = {
-  about: {
-    title: 'About WISE',
-    summary: 'WISE enables structured workshop reporting, zonal review, and Railway Board monitoring through secure dynamic forms and analytics.',
-    items: [
-      'Standardised reporting workflows for Railway Board, zonal offices, and workshops.',
-      'Secure monthly returns with searchable submissions and audit-backed activity tracking.',
-      'Operational analytics for production, safety, attendance, energy, inventory, and maintenance reporting.',
-    ],
-  },
-  help: {
-    title: 'Help Desk',
-    summary: 'For login, role access, and data submission support, contact the designated WISE support desk.',
-    items: [
-      'Email: wise.support@cris.example',
-      'Phone: 011-0000-0000, Monday to Friday, 09:30 to 18:00',
-      'Use your assigned username, select the correct month/year, and save drafts before final submission.',
-    ],
-  },
-  contact: {
-    title: 'Contact',
-    summary: 'Official coordination channels for CRIS and Ministry of Railways project teams.',
-    items: [
-      'Centre for Railway Information Systems, Chanakyapuri, New Delhi',
-      'Ministry of Railways, Rail Bhavan, New Delhi',
-      'For administrative changes, contact your nominated zonal WISE coordinator.',
-    ],
-  },
-};
-
 function Login() {
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -42,7 +12,24 @@ function Login() {
   const [form, setForm] = useState({ username: '', password: '' });
   const [error, setError] = useState('');
   const [activeSection, setActiveSection] = useState('home');
-  const section = PORTAL_SECTIONS[activeSection];
+  const portalSections = {
+    about: {
+      title: t('login.about'),
+      summary: t('ui.aboutSummary'),
+      items: [t('ui.aboutItem1'), t('ui.aboutItem2'), t('ui.aboutItem3')],
+    },
+    help: {
+      title: t('login.helpDesk'),
+      summary: t('ui.helpSummary'),
+      items: [t('ui.helpItem1'), t('ui.helpItem2'), t('ui.helpItem3')],
+    },
+    contact: {
+      title: t('login.contact'),
+      summary: t('ui.contactSummary'),
+      items: [t('ui.contactItem1'), t('ui.contactItem2'), t('ui.contactItem3')],
+    },
+  };
+  const section = portalSections[activeSection];
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -52,7 +39,7 @@ function Login() {
       await login(form);
       navigate('/');
     } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || 'Unable to sign in.');
+      setError(requestError.response?.data?.error?.message || t('login.unableSignIn'));
     }
   }
 
@@ -74,19 +61,19 @@ function Login() {
       <header className="portal-login-header">
         <div className="portal-header-top">
           <div className="portal-brand">
-            <img className="portal-brand-logo" src="/indian-railways-seal.png" alt="Indian Railways logo" />
+            <img className="portal-brand-logo" src="/indian-railways-seal.png" alt={t('login.railwaysLogoAlt')} />
             <div>
               <h1>{t('login.title')}</h1>
               <p>{t('login.subtitle')}</p>
             </div>
           </div>
           <div className="portal-ministry-copy">
-            <span>Government of India</span>
-            <strong>Ministry of Railways</strong>
-            <small>CRIS - Centre for Railway Information Systems</small>
+            <span>{t('ui.government')}</span>
+            <strong>{t('ui.ministry')}</strong>
+            <small>{t('ui.cris')}</small>
           </div>
         </div>
-        <nav className="portal-nav" aria-label="Portal information">
+        <nav className="portal-nav" aria-label={t('login.portalInformation')}>
           {renderNavButton('home', t('login.home'))}
           {renderNavButton('about', t('login.about'))}
           {renderNavButton('help', t('login.helpDesk'))}
@@ -97,7 +84,7 @@ function Login() {
 
       <main className="portal-login-main">
         <section className="portal-intro">
-          <span className="portal-version">Survey - V2.0</span>
+          <span className="portal-version">{t('ui.portalVersion')}</span>
           <h2>{t('login.welcomeTitle')}</h2>
           <p>{t('login.welcomeCopy')}</p>
           <div className="portal-feature-tags">
@@ -166,10 +153,10 @@ function Login() {
       <footer className="portal-login-footer">
         <span>{t('login.copyright')}</span>
         <div>
-          <a href="/">NIC</a>
-          <a href="/">Privacy Policy</a>
-          <a href="/">Terms of Use</a>
-          <a href="/">Accessibility</a>
+          <a href="/">{t('ui.nic')}</a>
+          <a href="/">{t('ui.privacyPolicy')}</a>
+          <a href="/">{t('ui.termsOfUse')}</a>
+          <a href="/">{t('ui.accessibility')}</a>
         </div>
       </footer>
     </div>

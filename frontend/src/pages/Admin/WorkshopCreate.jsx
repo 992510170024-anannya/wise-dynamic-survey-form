@@ -4,6 +4,7 @@ import AppLayout from '../../components/layout/AppLayout.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import Button from '../../components/shared/Button.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 
 const INITIAL_FORM = {
   org_code: '',
@@ -20,6 +21,7 @@ const INITIAL_FORM = {
 
 function WorkshopCreate() {
   const { api } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [zones, setZones] = useState([]);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -45,16 +47,16 @@ function WorkshopCreate() {
       };
 
       if (!payload.org_code.trim() || !payload.org_desc.trim() || !payload.parent_org_id) {
-        throw new Error('Workshop code, workshop name, and parent zone are required.');
+        throw new Error(t('ui.workshopRequired'));
       }
 
       await api.post('/api/orgs', payload);
       navigate('/admin/orgs', {
         replace: true,
-        state: { message: `Workshop ${payload.org_code} created successfully.` },
+        state: { message: t('workshopCreate.workshopCreated', { code: payload.org_code }) },
       });
     } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || requestError.message || 'Unable to create workshop.');
+      setError(requestError.response?.data?.error?.message || requestError.message || t('workshopCreate.unableCreate'));
     } finally {
       setSaving(false);
     }
@@ -63,25 +65,25 @@ function WorkshopCreate() {
   return (
     <AppLayout>
       <PageHeader
-        title="Create Workshop"
-        subtitle="Register a new workshop under the correct zone before assigning templates and collecting submissions."
-        actions={<Button variant="secondary" onClick={() => navigate('/admin/orgs')}>Back To Directory</Button>}
+        title={t('workshopCreate.title')}
+        subtitle={t('workshopCreate.subtitle')}
+        actions={<Button variant="secondary" onClick={() => navigate('/admin/orgs')}>{t('workshopCreate.backToDirectory')}</Button>}
       />
       <div className="card template-title-card">
-        <p className="card-copy">Only Railway Board admins can create workshop units. Attach each workshop to its parent zone before publishing templates.</p>
+        <p className="card-copy">{t('workshopCreate.cardCopy')}</p>
         {error ? <div className="summary-card error-card">{error}</div> : null}
         <label>
-          Workshop code
+          {t('workshopCreate.workshopCode')}
           <input value={form.org_code} onChange={(event) => setForm({ ...form, org_code: event.target.value })} />
         </label>
         <label>
-          Workshop name
+          {t('workshopCreate.workshopName')}
           <input value={form.org_desc} onChange={(event) => setForm({ ...form, org_desc: event.target.value })} />
         </label>
         <label>
-          Parent zone
+          {t('workshopCreate.parentZone')}
           <select value={form.parent_org_id} onChange={(event) => setForm({ ...form, parent_org_id: event.target.value })}>
-            <option value="">Select zone</option>
+            <option value="">{t('workshopCreate.selectZone')}</option>
             {zones.map((zone) => (
               <option key={zone.org_id} value={zone.org_id}>{zone.org_code} / {zone.org_desc}</option>
             ))}
@@ -89,31 +91,31 @@ function WorkshopCreate() {
         </label>
         <div className="field-grid">
           <label>
-            State
+            {t('workshopCreate.state')}
             <input value={form.state} onChange={(event) => setForm({ ...form, state: event.target.value })} />
           </label>
           <label>
-            District
+            {t('workshopCreate.district')}
             <input value={form.district} onChange={(event) => setForm({ ...form, district: event.target.value })} />
           </label>
         </div>
         <label>
-          Address
+          {t('workshopCreate.address')}
           <input value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} />
         </label>
         <div className="field-grid">
           <label>
-            PIN code
+            {t('workshopCreate.pinCode')}
             <input value={form.pincode} onChange={(event) => setForm({ ...form, pincode: event.target.value })} />
           </label>
           <label>
-            Numeric code
+            {t('workshopCreate.numericCode')}
             <input value={form.num_code} onChange={(event) => setForm({ ...form, num_code: event.target.value })} />
           </label>
         </div>
         <div className="toolbar-actions">
-          <Button variant="secondary" onClick={() => navigate('/admin/orgs')}>Cancel</Button>
-          <Button onClick={createWorkshop} disabled={saving}>{saving ? 'Saving...' : 'Save Workshop'}</Button>
+          <Button variant="secondary" onClick={() => navigate('/admin/orgs')}>{t('workshopCreate.cancel')}</Button>
+          <Button onClick={createWorkshop} disabled={saving}>{saving ? t('ui.saving') : t('workshopCreate.saveWorkshop')}</Button>
         </div>
       </div>
     </AppLayout>

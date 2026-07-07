@@ -5,6 +5,7 @@ import PageHeader from '../../components/layout/PageHeader.jsx';
 import Badge from '../../components/shared/Badge.jsx';
 import Button from '../../components/shared/Button.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { useRole } from '../../hooks/useRole.js';
 
 /**
@@ -34,6 +35,7 @@ function getSubmissionTone(status) {
  */
 function SubmissionDetail() {
   const { api } = useAuth();
+  const { t } = useLanguage();
   const { isWS } = useRole();
   const { id } = useParams();
   const [submission, setSubmission] = useState(null);
@@ -48,14 +50,14 @@ function SubmissionDetail() {
 
   return (
     <AppLayout>
-      <PageHeader title={submission?.template_name || 'Submission Detail'} subtitle="Inspect the filed data, submission period, and review remarks for this response." />
+      <PageHeader title={submission?.template_name || t('submissionDetail.title')} subtitle={t('submissionDetail.subtitle')} />
       {submission ? (
         <>
           <div className="card">
             <div className="card-heading">
               <div>
-                <h3>Submission Overview</h3>
-                <p>Period, workshop, and current review position.</p>
+                  <h3>{t('submissionDetail.overviewTitle')}</h3>
+                  <p>{t('submissionDetail.overviewMessage')}</p>
               </div>
               <div className="hero-badges">
                 <Badge label={submission.status} tone={getSubmissionTone(submission.status)} />
@@ -63,18 +65,18 @@ function SubmissionDetail() {
               </div>
             </div>
             <div className="detail-list">
-              <div className="detail-item"><span>Workshop</span><strong>{submission.org_code}</strong></div>
-              <div className="detail-item"><span>Template</span><strong>{submission.template_name}</strong></div>
-              <div className="detail-item"><span>Submitted at</span><strong>{submission.submitted_at ? new Date(submission.submitted_at).toLocaleString() : 'Not available'}</strong></div>
-              <div className="detail-item"><span>Reviewed at</span><strong>{submission.reviewed_at ? new Date(submission.reviewed_at).toLocaleString() : 'Pending review'}</strong></div>
+              <div className="detail-item"><span>{t('submissionDetail.workshop')}</span><strong>{submission.org_code}</strong></div>
+              <div className="detail-item"><span>{t('submissionDetail.template')}</span><strong>{submission.template_name}</strong></div>
+              <div className="detail-item"><span>{t('submissionDetail.submittedAt')}</span><strong>{submission.submitted_at ? new Date(submission.submitted_at).toLocaleString() : t('submissionDetail.notAvailable')}</strong></div>
+              <div className="detail-item"><span>{t('submissionDetail.reviewedAt')}</span><strong>{submission.reviewed_at ? new Date(submission.reviewed_at).toLocaleString() : t('submissionDetail.pendingReview')}</strong></div>
             </div>
           </div>
           <div className="detail-grid">
             <div className="card">
               <div className="card-heading">
                 <div>
-                  <h3>Response Values</h3>
-                  <p>All captured answers for this submission.</p>
+                  <h3>{t('submissionDetail.reviewValuesTitle')}</h3>
+                  <p>{t('ui.allCapturedAnswers')}</p>
                 </div>
               </div>
               <div className="field-definition-list">
@@ -95,8 +97,8 @@ function SubmissionDetail() {
             <div className="card">
               <div className="card-heading">
                 <div>
-                  <h3>{isWS ? 'Review Remarks' : 'Review Desk'}</h3>
-                  <p>{isWS ? 'Reviewer comments on this submission.' : 'Add remarks and close the review loop for the workshop.'}</p>
+                  <h3>{isWS ? t('submissionDetail.reviewRemarksTitleWS') : t('submissionDetail.reviewDeskTitle')}</h3>
+                  <p>{isWS ? t('submissionDetail.reviewRemarksMessage') : t('submissionDetail.reviewDeskMessage')}</p>
                 </div>
               </div>
               <textarea value={remarks} onChange={(event) => setRemarks(event.target.value)} disabled={isWS} />
@@ -107,7 +109,7 @@ function SubmissionDetail() {
                     setSubmission(response.data.submission);
                   }}
                 >
-                  Mark Reviewed
+                  {t('submissionDetail.markReviewed')}
                 </Button>
               ) : null}
             </div>

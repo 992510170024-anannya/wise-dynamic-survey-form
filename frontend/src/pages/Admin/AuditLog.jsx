@@ -6,6 +6,7 @@ import Button from '../../components/shared/Button.jsx';
 import Badge from '../../components/shared/Badge.jsx';
 import EmptyState from '../../components/shared/EmptyState.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 
 function getActionTone(action) {
   if (action === 'LOGIN') return 'success';
@@ -18,30 +19,31 @@ function formatDateTime(value) {
   return value ? new Date(value).toLocaleString() : '-';
 }
 
-function getEventLabel(log) {
-  const actor = log.full_name || log.username || 'System';
+function getEventLabel(log, t) {
+  const actor = log.full_name || log.username || t('auditLog.system');
   const action = String(log.action_type || 'ACTIVITY').toLowerCase();
   const entity = String(log.entity_type || 'record').replace(/_/g, ' ');
-  return `${actor} performed ${action} on ${entity}`;
+  return t('ui.eventLabel', { actor, action, entity });
 }
 
-function getRelativeTime(value) {
-  if (!value) return 'time not available';
+function getRelativeTime(value, t) {
+  if (!value) return t('ui.timeNotAvailable');
 
   const diffMs = Date.now() - new Date(value).getTime();
   const diffMinutes = Math.max(0, Math.round(diffMs / 60000));
 
-  if (diffMinutes < 1) return 'just now';
-  if (diffMinutes < 60) return `${diffMinutes} min ago`;
+  if (diffMinutes < 1) return t('ui.justNow');
+  if (diffMinutes < 60) return t('ui.minutesAgo', { count: diffMinutes });
 
   const diffHours = Math.round(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours} hr ago`;
+  if (diffHours < 24) return t('ui.hoursAgo', { count: diffHours });
 
-  return `${Math.round(diffHours / 24)} day ago`;
+  return t('ui.daysAgo', { count: Math.round(diffHours / 24) });
 }
 
 function AuditLog() {
   const { api } = useAuth();
+  const { t } = useLanguage();
   const [logs, setLogs] = useState([]);
   const [pagination, setPagination] = useState({ total: 0 });
   const [loading, setLoading] = useState(false);
@@ -58,7 +60,7 @@ function AuditLog() {
       setPagination(response.data.pagination || { total: 0 });
       setLastUpdated(new Date());
     } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || 'Unable to load realtime audit activity.');
+      setError(requestError.response?.data?.error?.message || t('ui.unableLoadAudit'));
     } finally {
       setLoading(false);
     }
@@ -96,11 +98,11 @@ function AuditLog() {
   return (
     <AppLayout>
       <PageHeader
-        title="Audit Log"
-        subtitle="Realtime system usage stream for login, template, submission, and report activity."
+        title={t('auditLog.title')}
+        subtitle={t('ui.auditSubtitle')}
         actions={(
           <Button variant="secondary" onClick={loadLogs} disabled={loading}>
-            {loading ? 'Refreshing...' : 'Refresh'}
+            {loading ? t('ui.refreshing') : t('auditLog.refresh')}
           </Button>
         )}
       />
@@ -108,44 +110,44 @@ function AuditLog() {
       <div className="audit-live-toolbar">
         <div>
           <span className="audit-live-dot" />
-          <strong>Live activity</strong>
-          <small>Auto-refreshes every 15 seconds</small>
+          <strong>{t('ui.liveActivity')}</strong>
+          <small>{t('ui.autoRefresh')}</small>
         </div>
-        <span>{lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : 'Waiting for activity'}</span>
+        <span>{lastUpdated ? t('ui.updatedAt', { time: lastUpdated.toLocaleTimeString() }) : t('ui.waitingForActivity')}</span>
       </div>
 
       {error ? <div className="summary-card report-error">{error}</div> : null}
 
       <div className="audit-live-grid">
         <div className="card audit-stat-card">
-          <span>Total Events</span>
+          <span>{t('ui.totalEvents')}</span>
           <strong>{pagination.total || logs.length}</strong>
-          <p>Events available in the audit trail.</p>
+          <p>{t('ui.totalEventsHelp')}</p>
         </div>
         <div className="card audit-stat-card">
-          <span>Recent Users</span>
+          <span>{t('ui.recentUsers')}</span>
           <strong>{activitySummary.activeUsers}</strong>
-          <p>Users seen in the latest activity window.</p>
+          <p>{t('ui.recentUsersHelp')}</p>
         </div>
         <div className="card audit-stat-card">
-          <span>Login Events</span>
+          <span>{t('ui.loginEvents')}</span>
           <strong>{activitySummary.loginCount}</strong>
-          <p>{activitySummary.latestLogin ? getRelativeTime(activitySummary.latestLogin.created_at) : 'No recent login'}</p>
+          <p>{activitySummary.latestLogin ? getRelativeTime(activitySummary.latestLogin.created_at, t) : t('ui.noRecentLogin')}</p>
         </div>
         <div className="card audit-stat-card">
-          <span>Write Activity</span>
+          <span>{t('ui.writeActivity')}</span>
           <strong>{activitySummary.writeCount}</strong>
-          <p>{activitySummary.latestWrite ? getRelativeTime(activitySummary.latestWrite.created_at) : 'No recent write'}</p>
+          <p>{activitySummary.latestWrite ? getRelativeTime(activitySummary.latestWrite.created_at, t) : t('ui.noRecentWrite')}</p>
         </div>
       </div>
 
       <div className="card audit-feed-card">
         <div className="card-heading">
           <div>
-            <h3>Realtime Usage Feed</h3>
-            <p>Latest login and write events captured by the system audit logger.</p>
-          </div>
-          <Badge label={`${logs.length} latest`} tone="default" />
+              <h3>{t('ui.realtimeFeed')}</h3>
+              <p>{t('ui.realtimeFeedMessage')}</p>
+            </div>
+          <Badge label={t('ui.latestCount', { count: logs.length })} tone="default" />
         </div>
 
         {recentEvents.length > 0 ? (
@@ -157,42 +159,42 @@ function AuditLog() {
                 </div>
                 <div>
                   <div className="audit-event-title">
-                    <strong>{getEventLabel(log)}</strong>
-                    <Badge label={log.action_type || 'ACTIVITY'} tone={getActionTone(log.action_type)} />
+                    <strong>{getEventLabel(log, t)}</strong>
+                    <Badge label={log.action_type || t('ui.activity')} tone={getActionTone(log.action_type)} />
                   </div>
                   <p>
-                    {log.org_code || 'No org'} / {log.role_level || '-'} / {formatDateTime(log.created_at)}
+                    {log.org_code || t('ui.noOrg')} / {log.role_level || '-'} / {formatDateTime(log.created_at)}
                   </p>
                 </div>
               </article>
             ))}
           </div>
         ) : (
-          <EmptyState title="No realtime audit events" message="Login and write usage will appear here automatically." />
+          <EmptyState title={t('ui.noRealtimeEvents')} message={t('ui.noRealtimeEventsMessage')} />
         )}
       </div>
 
       <Table
         className="audit-log-table"
         columns={[
-          { key: 'created_at', label: 'Time', render: (row) => formatDateTime(row.created_at) },
+          { key: 'created_at', label: t('auditLog.time'), render: (row) => formatDateTime(row.created_at) },
           {
             key: 'actor',
-            label: 'Actor',
+            label: t('auditLog.actor'),
             render: (row) => (
               <div>
-                <strong>{row.full_name || row.username || 'System'}</strong>
-                <div className="mono">{row.org_code || 'No org'} / {row.role_level || '-'}</div>
+                <strong>{row.full_name || row.username || t('auditLog.system')}</strong>
+                <div className="mono">{row.org_code || t('ui.noOrg')} / {row.role_level || '-'}</div>
               </div>
             ),
           },
-          { key: 'action_type', label: 'Action', render: (row) => <Badge label={row.action_type} tone={getActionTone(row.action_type)} /> },
-          { key: 'entity_type', label: 'Entity Type' },
-          { key: 'entity_id', label: 'Entity ID' },
-          { key: 'ip_address', label: 'IP Address', render: (row) => row.ip_address || '-' },
+          { key: 'action_type', label: t('auditLog.action'), render: (row) => <Badge label={row.action_type} tone={getActionTone(row.action_type)} /> },
+          { key: 'entity_type', label: t('auditLog.entityType') },
+          { key: 'entity_id', label: t('auditLog.entityId') },
+          { key: 'ip_address', label: t('auditLog.ipAddress'), render: (row) => row.ip_address || '-' },
         ]}
         rows={logs.map((log) => ({ ...log, id: log.log_id }))}
-        emptyState={<EmptyState title="No audit events" message="Write actions, login activity, and submissions will appear here." />}
+        emptyState={<EmptyState title={t('auditLog.noEvents')} message={t('auditLog.noEventsMessage')} />}
       />
     </AppLayout>
   );

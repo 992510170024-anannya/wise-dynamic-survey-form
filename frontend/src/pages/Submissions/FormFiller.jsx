@@ -29,11 +29,11 @@ function FormFiller() {
       const value = answers[field.field_id];
       const requiredMissing = field.is_required && (!value || (Array.isArray(value) && value.length === 0));
       if (requiredMissing) {
-        nextErrors[field.field_id] = `${field.field_label} is required.`;
+        nextErrors[field.field_id] = t('formFiller.required', { label: field.field_label });
       }
 
       if (field.field_type === 'number' && value !== undefined && value !== '' && Number.isNaN(Number(value))) {
-        nextErrors[field.field_id] = `${field.field_label} must be numeric.`;
+        nextErrors[field.field_id] = t('formFiller.numeric', { label: field.field_label });
       }
     });
 

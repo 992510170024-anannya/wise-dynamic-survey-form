@@ -1,6 +1,10 @@
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
+
 function FieldRenderer({ field, value, onChange }) {
+  const { t } = useLanguage();
+
   if (field.field_type === 'email') {
-    return <input type="email" value={value || ''} onChange={(event) => onChange(event.target.value)} placeholder={field.help_text || 'name@railnet.in'} />;
+    return <input type="email" value={value || ''} onChange={(event) => onChange(event.target.value)} placeholder={field.help_text || t('fieldRenderer.defaultEmailPlaceholder')} />;
   }
 
   if (field.field_type === 'textarea') {
@@ -18,7 +22,7 @@ function FieldRenderer({ field, value, onChange }) {
   if (field.field_type === 'select') {
     return (
       <select value={value || ''} onChange={(event) => onChange(event.target.value)}>
-        <option value="">Select an option</option>
+        <option value="">{t('fieldRenderer.selectPlaceholder')}</option>
         {(field.options || []).map((option) => <option key={option.option_value} value={option.option_value}>{option.option_label}</option>)}
       </select>
     );
@@ -41,7 +45,7 @@ function FieldRenderer({ field, value, onChange }) {
     return (
       <label className="choice-item">
         <input type="checkbox" checked={value === true || value === 'true'} onChange={(event) => onChange(event.target.checked)} />
-        <span>{field.help_text || 'Check to confirm'}</span>
+        <span>{field.help_text || t('fieldRenderer.checkboxLabel')}</span>
       </label>
     );
   }

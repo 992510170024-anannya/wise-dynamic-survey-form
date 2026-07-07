@@ -46,8 +46,8 @@ function Sidebar({ collapsed, onToggle }) {
           type="button"
           className="sidebar-collapse-button"
           onClick={onToggle}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? t('sidebar.expandSidebar') : t('sidebar.collapseSidebar')}
+          title={collapsed ? t('sidebar.expandSidebar') : t('sidebar.collapseSidebar')}
         >
           {collapsed ? '>' : '<'}
         </button>
@@ -59,13 +59,13 @@ function Sidebar({ collapsed, onToggle }) {
             type="button"
             className="brand-mark theme-logo-toggle"
             onClick={toggleTheme}
-            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            title={theme === 'dark' ? t('sidebar.switchToLightMode') : t('sidebar.switchToDarkMode')}
+            aria-label={theme === 'dark' ? t('sidebar.switchToLightMode') : t('sidebar.switchToDarkMode')}
           >
             <img className="brand-logo-image" src="/brand-rail-logo.png" alt="" aria-hidden="true" />
             <span className="theme-logo-indicator">{theme === 'dark' ? 'L' : 'D'}</span>
           </button>
-          <span className="theme-logo-copy">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+          <span className="theme-logo-copy">{theme === 'dark' ? t('sidebar.lightMode') : t('sidebar.darkMode')}</span>
         </div>
         <h2>WISE</h2>
         <p>{isRB ? t('sidebar.railwayBoard') : isNR ? user?.orgDesc || t('sidebar.zoneOffice') : user?.orgDesc || t('sidebar.workshopUnit')}</p>
@@ -90,8 +90,8 @@ function Sidebar({ collapsed, onToggle }) {
         <div className="user-chip">
           <span className="user-avatar">{(user?.fullName || user?.username || 'W').slice(0, 1).toUpperCase()}</span>
           <div>
-            <strong>{user?.fullName || user?.username || 'WISE User'}</strong>
-            <span>{user?.roleName || user?.roleLevel || 'Session'}</span>
+            <strong>{user?.fullName || user?.username || t('sidebar.wiseUser')}</strong>
+            <span>{user?.roleName || user?.roleLevel || t('sidebar.session')}</span>
           </div>
         </div>
         <button type="button" className="sidebar-logout" onClick={logout}>{t('sidebar.logout')}</button>

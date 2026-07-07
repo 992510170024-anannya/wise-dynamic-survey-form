@@ -61,7 +61,7 @@ function TemplateDetail() {
               </div>
               <div className="hero-badges">
                 <Badge label={template.status} tone={getTemplateTone(template.status)} />
-                <Badge label={`Version ${template.version}`} tone="default" />
+                <Badge label={`${t('ui.version')} ${template.version}`} tone="default" />
               </div>
             </div>
             <div className="detail-list">
@@ -89,10 +89,10 @@ function TemplateDetail() {
                     <p className="mono">{field.field_key}</p>
                     <p>{field.help_text || t('templateDetail.noHelpText')}</p>
                     <div className="field-card-meta">
-                      <span>{t('templateDetail.defaultLabel')}: {field.default_value || 'None'}</span>
+                      <span>{t('templateDetail.defaultLabel')}: {field.default_value || t('ui.none')}</span>
                       <span>{field.is_required ? t('templateDetail.requiredLabel') : t('templateDetail.optionalLabel')}</span>
                     </div>
-                    {field.validation_rules ? <p className="field-card-rules">Rules: {JSON.stringify(field.validation_rules)}</p> : null}
+                    {field.validation_rules ? <p className="field-card-rules">{t('ui.rules')}: {JSON.stringify(field.validation_rules)}</p> : null}
                     {(field.options || []).length > 0 ? (
                       <div className="option-badges">
                         {field.options.map((option) => <Badge key={option.option_id || option.option_value} label={option.option_label} tone="warning" />)}

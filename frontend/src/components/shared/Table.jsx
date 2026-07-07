@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 
 function getColumnClass(column) {
   const key = String(column.key || '').toLowerCase();
@@ -35,7 +36,9 @@ function getCellTitle(value) {
  * @param {object} props Component props.
  * @returns {JSX.Element}
  */
-function Table({ className = '', columns, rows, emptyState, ariaLabel = 'Data table' }) {
+function Table({ className = '', columns, rows, emptyState, ariaLabel }) {
+  const { t } = useLanguage();
+
   if (rows.length === 0) {
     return emptyState;
   }
@@ -43,7 +46,7 @@ function Table({ className = '', columns, rows, emptyState, ariaLabel = 'Data ta
   return (
     <div className={`table-card card ${className}`.trim()}>
       <div className="table-scroll-shell table-wrapper">
-        <table className="data-table" aria-label={ariaLabel}>
+        <table className="data-table" aria-label={ariaLabel || t('ui.dataTable')}>
           <thead>
             <tr>
               {columns.map((column) => (
