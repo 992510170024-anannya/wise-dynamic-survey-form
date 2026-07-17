@@ -255,6 +255,27 @@ curl http://localhost:5000/users \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
+
+## Demo Reporting Data
+
+Optional report/demo data is available in:
+
+```txt
+database/seeds/demo_templates_and_submissions.sql
+```
+
+Run it after migrations when you want sample templates and submissions for dashboard/report testing. Details are in `docs/demo-data.md`.
+
+## AI Report Analytics
+
+The Reports page can request chart suggestions from:
+
+```txt
+POST /api/reports/chart-suggestions
+```
+
+Configure `HUGGINGFACE_API_KEY` and optionally `HF_ANALYTICS_MODEL` in `backend/.env`. If the AI provider is unavailable, the backend returns scoped rule-based chart suggestions. Details are in `docs/ai-report-analytics.md`.
+
 ## API Documentation
 
 See:

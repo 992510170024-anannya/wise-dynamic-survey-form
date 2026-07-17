@@ -1,4 +1,4 @@
-//const db = require('../db');
+const db = require('../db');
 const { sendSuccess, sendError } = require('../utils/response');
 
 const getUsers = async (req, res) => {
@@ -49,28 +49,4 @@ const getUsers = async (req, res) => {
   }
 };
 
-const changePassword = async (req, res) => {
-  try {
-    const { username, newPassword } = req.body;
-
-    const hash = await bcrypt.hash(newPassword, 10);
-
-    await db.query(
-      `UPDATE user_account
-       SET password_hash = $1,
-           must_change_password = false
-       WHERE username = $2`,
-      [hash, username]
-    );
-
-    return sendSuccess(res, { message: "Password changed successfully" });
-  } catch (err) {
-    console.error(err);
-    return sendError(res, "PASSWORD_CHANGE_ERROR", "Unable to change password", 500);
-  }
-};
-//module.exports = {
-  //getUsers,
-  //changePassword
-  export const changePassword = async (req,res)=>{
-};
+module.exports = { getUsers };

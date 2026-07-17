@@ -27,9 +27,7 @@ INSERT INTO role_permission (role_id, resource, action) VALUES
 ON CONFLICT (role_id, resource, action) DO NOTHING;
 
 -- RB User
--- RB Admin
-INSERT INTO user_account
-(
+INSERT INTO user_account(
     username,
     full_name,
     email,

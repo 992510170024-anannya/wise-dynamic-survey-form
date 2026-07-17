@@ -60,7 +60,8 @@ function OrgManager() {
         const leftValue = String(left[sortBy] ?? '').toLowerCase();
         const rightValue = String(right[sortBy] ?? '').toLowerCase();
         return leftValue.localeCompare(rightValue);
-      });
+      })
+      .map((org, index) => ({ ...org, serial_number: index + 1 }));
   }, [orgs, search, sortBy, typeFilter, zoneRows]);
 
   return (
@@ -119,7 +120,9 @@ function OrgManager() {
           </div>
         </div>
         <Table
+          className="organization-scroll-table"
           columns={[
+            { key: 'serial_number', label: 'S. No.' },
             { key: 'org_code', label: 'Code' },
             { key: 'org_type', label: 'Type' },
             { key: 'org_desc', label: 'Description' },

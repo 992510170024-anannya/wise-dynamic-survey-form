@@ -1,10 +1,33 @@
-import Button from '../shared/Button.jsx';
+﻿import Button from '../shared/Button.jsx';
+
+const OPTION_FIELD_TYPES = ['select', 'radio', 'multi_select'];
+
+function slugify(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '') || `option_${Date.now()}`;
+}
 
 function FieldBuilder({ field, onChange }) {
   const options = field.options || [];
-  const optionFields = ['select', 'radio', 'multi_select'];
   const showLengthRules = ['text', 'textarea'].includes(field.field_type);
   const showNumericRules = field.field_type === 'number';
+
+  function updateOption(index, changes) {
+    const nextOptions = [...options];
+    const currentOption = options[index];
+    const shouldSyncValue = changes.option_label
+      && (!currentOption.option_value || currentOption.option_value === slugify(currentOption.option_label));
+
+    nextOptions[index] = {
+      ...currentOption,
+      ...changes,
+      option_value: shouldSyncValue ? slugify(changes.option_label) : changes.option_value ?? currentOption.option_value,
+    };
+    onChange({ ...field, options: nextOptions });
+  }
 
   return (
     <div className="field-builder">
@@ -15,20 +38,6 @@ function FieldBuilder({ field, onChange }) {
       <label>
         Field key
         <input value={field.field_key} onChange={(event) => onChange({ ...field, field_key: event.target.value })} />
-      </label>
-      <label>
-        Type
-        <select value={field.field_type} onChange={(event) => onChange({ ...field, field_type: event.target.value, options: optionFields.includes(event.target.value) ? field.options || [] : [] })}>
-          <option value="text">Short Text</option>
-          <option value="textarea">Paragraph</option>
-          <option value="number">Number</option>
-          <option value="email">Email</option>
-          <option value="date">Date</option>
-          <option value="radio">Multiple Choice</option>
-          <option value="checkbox">Checkbox</option>
-          <option value="multi_select">Multi Select</option>
-          <option value="file_upload">File Upload</option>
-        </select>
       </label>
       <label className="checkbox-row">
         <input type="checkbox" checked={field.is_required} onChange={(event) => onChange({ ...field, is_required: event.target.checked })} />
@@ -68,30 +77,40 @@ function FieldBuilder({ field, onChange }) {
           </>
         ) : null}
       </div>
-      {optionFields.includes(field.field_type) ? (
+      {OPTION_FIELD_TYPES.includes(field.field_type) ? (
         <div className="option-editor">
           <div className="section-title-row">
             <h3>Options</h3>
-            <Button variant="secondary" onClick={() => onChange({ ...field, options: [...options, { option_label: '', option_value: '', display_order: options.length + 1 }] })}>Add Option</Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                const optionNumber = options.length + 1;
+                onChange({
+                  ...field,
+                  options: [
+                    ...options,
+                    {
+                      option_label: `Option ${optionNumber}`,
+                      option_value: `option_${optionNumber}`,
+                      display_order: optionNumber,
+                    },
+                  ],
+                });
+              }}
+            >
+              Add Option
+            </Button>
           </div>
           {options.map((option, index) => (
-            <div key={`${option.option_value}-${index}`} className="option-row">
-              <input placeholder="Label" value={option.option_label} onChange={(event) => {
-                const nextOptions = [...options];
-                nextOptions[index] = { ...option, option_label: event.target.value };
-                onChange({ ...field, options: nextOptions });
-              }} />
-              <input placeholder="Value" value={option.option_value} onChange={(event) => {
-                const nextOptions = [...options];
-                nextOptions[index] = { ...option, option_value: event.target.value };
-                onChange({ ...field, options: nextOptions });
-              }} />
+            <div key={`option-${index}`} className="option-row">
+              <input placeholder="Label" value={option.option_label} onChange={(event) => updateOption(index, { option_label: event.target.value })} />
+              <input placeholder="Value" value={option.option_value} onChange={(event) => updateOption(index, { option_value: event.target.value })} />
               <button type="button" className="icon-button" onClick={() => onChange({ ...field, options: options.filter((_, optionIndex) => optionIndex !== index) })}>x</button>
             </div>
           ))}
         </div>
       ) : null}
-      {optionFields.includes(field.field_type) && options.length === 0 ? (
+      {OPTION_FIELD_TYPES.includes(field.field_type) && options.length === 0 ? (
         <p className="field-card-rules">Add choices here. Field updates are saved automatically in the form draft.</p>
       ) : (
         <p className="field-card-rules">Field changes are applied instantly to the current template draft.</p>

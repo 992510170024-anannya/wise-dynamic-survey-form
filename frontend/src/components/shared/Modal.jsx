@@ -13,14 +13,14 @@ function Modal({ children, isOpen, onClose, title, onConfirm, confirmLabel = 'Co
 
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
-      <div className="modal-card" role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
+      <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="wise-modal-title" onClick={(event) => event.stopPropagation()}>
         <div className="modal-head">
-          <h3>{title}</h3>
-          <button type="button" className="icon-button" onClick={onClose}>x</button>
+          <h3 id="wise-modal-title">{title}</h3>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close dialog">x</button>
         </div>
         <div className="modal-body">{children}</div>
         <div className="modal-actions">
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
           <Button onClick={onConfirm}>{confirmLabel}</Button>
         </div>
       </div>

@@ -55,7 +55,6 @@ export function buildAuthPayload(user) {
     username: user.username,
     fullName: user.full_name,
     email: user.email,
-    mustChangePassword: user.must_change_password,
   };
 }
 
@@ -72,12 +71,15 @@ export function buildUserResponse(payload) {
     roleName: payload.roleName,
     roleLevel: payload.roleLevel,
     orgType: payload.orgType,
-    mustChangePassword:payload.mustChangePassword,
   };
 }
 
 export async function verifyPassword(password, passwordHash) {
   return bcrypt.compare(password, passwordHash);
+}
+
+export async function hashPassword(password) {
+  return bcrypt.hash(password, 10);
 }
 
 export function signAccessToken(payload) {
@@ -133,4 +135,43 @@ export async function authenticateUser(username, password) {
       newValue: { username: payload.username, loginAt: new Date().toISOString() },
     },
   };
+}
+
+export async function changeUserPassword(userId, currentPassword, newPassword) {
+  if (!currentPassword || !newPassword) {
+    throw createError(400, 'VALIDATION_ERROR', 'Current password and new password are required.');
+  }
+
+  if (String(newPassword).length < 8) {
+    throw createError(400, 'VALIDATION_ERROR', 'New password must be at least 8 characters.');
+  }
+
+  const user = await findActiveUserById(userId);
+
+  if (!user) {
+    throw createError(401, 'UNAUTHENTICATED', 'User session is no longer active.');
+  }
+
+  const currentPasswordMatches = await verifyPassword(currentPassword, user.password_hash);
+
+  if (!currentPasswordMatches) {
+    throw createError(400, 'INVALID_CURRENT_PASSWORD', 'Current password is incorrect.');
+  }
+
+  const reusesCurrentPassword = await verifyPassword(newPassword, user.password_hash);
+
+  if (reusesCurrentPassword) {
+    throw createError(400, 'VALIDATION_ERROR', 'New password must be different from current password.');
+  }
+
+  const passwordHash = await hashPassword(newPassword);
+
+  await pool.query(
+    `UPDATE user_account
+     SET password_hash = $1, updated_at = NOW()
+     WHERE user_id = $2`,
+    [passwordHash, userId]
+  );
+
+  return buildAuthPayload(user);
 }

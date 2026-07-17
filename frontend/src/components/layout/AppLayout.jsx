@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import Sidebar from './Sidebar.jsx';
 import TopBar from './TopBar.jsx';
@@ -11,10 +12,15 @@ import { useAuth } from '../../contexts/AuthContext.jsx';
 function AppLayout({ children }) {
   const { user } = useAuth();
   const roleClass = user?.roleLevel ? `role-${String(user.roleLevel).toLowerCase()}` : 'role-guest';
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.localStorage.getItem('wise-sidebar-collapsed') === 'true');
+
+  useEffect(() => {
+    window.localStorage.setItem('wise-sidebar-collapsed', String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
 
   return (
-    <div className={`app-shell ${roleClass}`.trim()}>
-      <Sidebar />
+    <div className={`app-shell ${roleClass} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`.trim()}>
+      <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((current) => !current)} />
       <main className="app-main">
         <TopBar />
         <div className="app-content">{children}</div>
