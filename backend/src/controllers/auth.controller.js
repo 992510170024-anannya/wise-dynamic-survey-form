@@ -3,6 +3,7 @@ import {
   authenticateUser,
   buildAuthPayload,
   buildUserResponse,
+  changeUserPassword,
   clearRefreshToken,
   findActiveUserById,
   issueRefreshToken,
@@ -69,4 +70,19 @@ export const me = asyncHandler(async (req, res) => {
   }
 
   res.json({ user: buildUserResponse(buildAuthPayload(user)) });
+});
+
+export const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  const payload = await changeUserPassword(req.user.userId, currentPassword, newPassword);
+
+  req.audit = {
+    userId: payload.userId,
+    actionType: AUDIT_ACTIONS.UPDATE,
+    entityType: 'user_account',
+    entityId: payload.userId,
+    newValue: { passwordChangedAt: new Date().toISOString() },
+  };
+
+  res.json({ success: true, message: 'Password changed successfully.' });
 });

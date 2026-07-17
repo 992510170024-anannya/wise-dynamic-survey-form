@@ -1,4 +1,3 @@
-import ChangePassword from "./pages/ChangePassword";
 import { Navigate, Route, Routes } from 'react-router-dom';
 import PrivateRoute from './components/auth/PrivateRoute.jsx';
 import RoleGuard from './components/auth/RoleGuard.jsx';
@@ -17,7 +16,7 @@ import AssignedForms from './pages/Submissions/AssignedForms.jsx';
 import TemplateBuilder from './pages/Templates/TemplateBuilder.jsx';
 import TemplateDetail from './pages/Templates/TemplateDetail.jsx';
 import TemplateList from './pages/Templates/TemplateList.jsx';
-
+import ChangePassword from './pages/ChangePassword.jsx';
 function App() {
   const { isRB, isWS } = useRole();
 
@@ -25,14 +24,6 @@ function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route
-  path="/force-change-password"
-  element={
-    <PrivateRoute>
-      <ChangePassword />
-    </PrivateRoute>
-  }
-/>
       <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
       <Route path="/templates" element={<PrivateRoute><TemplateList /></PrivateRoute>} />
       <Route path="/templates/new" element={<PrivateRoute><RoleGuard allow={['RB', 'NR']}><TemplateBuilder /></RoleGuard></PrivateRoute>} />
@@ -48,6 +39,14 @@ function App() {
       <Route path="/admin/orgs/new-workshop" element={<PrivateRoute><RoleGuard allow="RB"><WorkshopCreate /></RoleGuard></PrivateRoute>} />
       <Route path="/admin/users" element={<PrivateRoute><RoleGuard allow="RB"><UserManager /></RoleGuard></PrivateRoute>} />
       <Route path="*" element={<Navigate to={isRB || isWS ? '/dashboard' : '/dashboard'} replace />} />
+      <Route
+  path="/change-password"
+  element={
+    <PrivateRoute>
+      <ChangePassword />
+    </PrivateRoute>
+  }
+/>
     </Routes>
   );
 }
